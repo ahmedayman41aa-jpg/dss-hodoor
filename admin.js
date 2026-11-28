@@ -344,9 +344,18 @@
     });
     return cache;
   }
-  const wKey = (p) => p.code || codeMap()[p.name] || "NEW:" + p.name;
+  // 🔗 العامل الجديد (من غير كود) بيتربط بكوده لوحده لو اسمه موجود في سجل العمال (بنفس الاسم بالظبط بعد توحيد الحروف)
+  const normName = (s) => String(s || "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/[ًٌٍَُِّْـ]/g, "").replace(/\s+/g, " ").trim();
+  let byNameIdx = null, byNameFor = null;
+  function regCodeByName(name) {
+    const r = reg(); if (!r) return "";
+    if (byNameFor !== r) { byNameFor = r; byNameIdx = new Map(); for (const w of r.workers) { const k = normName(w.name); byNameIdx.set(k, byNameIdx.has(k) ? null : w.code); } }
+    return byNameIdx.get(normName(name)) || ""; // null = اسمين متشابهين بالظبط ← لازم تختار بإيدك
+  }
+  const autoCode = (p) => p.code || codeMap()[p.name] || regCodeByName(p.name);
+  const wKey = (p) => autoCode(p) || "NEW:" + p.name;
   function wInfo(p) {
-    const code = p.code || codeMap()[p.name] || "";
+    const code = autoCode(p) || "";
     const w = code ? reg()?.workers.find((x) => x.code === code) : null;
     return { code, label: code ? (w?.label || p.label || `${code} - ${p.name}`) : `جديد - ${p.name}`, name: w?.name || p.name, job: w?.job || p.job || "", isNew: !code };
   }
@@ -1110,6 +1119,11 @@
     $("busy").hidden = false;
     try {
       const r = await importRegister(f); markDirty();
+      // العمال الجداد اللي اتضافوا في السجل بأكوادهم بيتربطوا لوحدهم
+      await loadAll();
+      const fresh = new Set(); let linked = 0;
+      for (const { rep } of cache) for (const p of rep.people || []) if (!p.code && !codeMap()[p.name] && !fresh.has(p.name)) { fresh.add(p.name); if (regCodeByName(p.name)) linked++; }
+      if (fresh.size) setTimeout(() => toast(`🔗 ${linked} من ${fresh.size} عامل جديد اتربطوا بأكوادهم من السجل${fresh.size - linked ? ` • ${fresh.size - linked} لسه محتاجين كود` : ""}`), 3200);
       toast(`✅ ${r.workers.length} عامل شغال • ${r.periods.length} مدة`);
       renderSetup();
     } catch (err) { console.error(err); toast(typeof err?.message === "string" && err.message.length > 10 ? err.message : "مقدرتش أقرا الملف ده", true); }

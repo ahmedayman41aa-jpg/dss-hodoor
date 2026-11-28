@@ -1,6 +1,6 @@
 /* Service Worker: يخلي التطبيق يشتغل من غير إنترنت.
    لما تعدّل أي ملف، غيّر رقم الإصدار ده علشان الأجهزة تاخد التحديث. */
-const VERSION = "dss-v31";
+const VERSION = "dss-v32";
 const ASSETS = [
   "./", "./index.html", "./styles.css", "./app.js", "./admin.js", "./ohda.js", "./msgs.js", "./wk.js", "./owner.js", "./sec.js", "./go.html", "./manifest.webmanifest",
   "./vendor/html2canvas.min.js", "./vendor/xlsx.mini.min.js", "./vendor/qrcode.js", "./vendor/jsQR.js",
