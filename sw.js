@@ -1,6 +1,6 @@
 /* Service Worker: يخلي التطبيق يشتغل من غير إنترنت.
    لما تعدّل أي ملف، غيّر رقم الإصدار ده علشان الأجهزة تاخد التحديث. */
-const VERSION = "dss-v32";
+const VERSION = "dss-v33";
 const ASSETS = [
   "./", "./index.html", "./styles.css", "./app.js", "./admin.js", "./ohda.js", "./msgs.js", "./wk.js", "./owner.js", "./sec.js", "./go.html", "./manifest.webmanifest",
   "./vendor/html2canvas.min.js", "./vendor/xlsx.mini.min.js", "./vendor/qrcode.js", "./vendor/jsQR.js",
@@ -34,7 +34,14 @@ self.addEventListener("fetch", (e) => {
     );
     return;
   }
-  // باقي الملفات: من الكاش الأول
+  // أكواد التطبيق (js/css): من النت الأول علشان الصفحة والكود يبقوا نفس النسخة، ولو مفيش نت من الكاش
+  const path = new URL(e.request.url).pathname;
+  if (/\.(js|css|html)$/.test(path)) {
+    e.respondWith(fetch(e.request).then((r) => { if (r.ok) { const c = r.clone(); caches.open(VERSION).then((x) => x.put(e.request, c)); } return r; })
+      .catch(() => caches.match(e.request, { ignoreSearch: true })));
+    return;
+  }
+  // باقي الملفات (صور وخطوط): من الكاش الأول
   e.respondWith(caches.match(e.request, { ignoreSearch: true }).then((hit) => hit || fetch(e.request)));
 });
 

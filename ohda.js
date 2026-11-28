@@ -257,13 +257,14 @@
     $("ohFRcpt").value = m?.rcpt || "";
     $("ohFRcptRow").hidden = !out;
     $("ohFDel").hidden = !m;
+    $("ohFDlg").showModal(); // الشاشة تفتح الأول، وبعدين الصورة القديمة (لو فيه)
     const ph = m ? await getPh("O:" + m.id) : "";
     $("ohFPhPrev").hidden = !ph; if (ph) $("ohFPhPrev").src = ph;
     $("ohFPhBtn").textContent = ph ? "📷 غيّر صورة الإيصال" : "📷 صورة الإيصال (اختياري)";
-    $("ohFDlg").showModal();
   }
   // 💸 السلفة: لازم تبقى على عامل من عمال المشرف (بتظهر في كارت العامل وتطلع مع السراكي)
   function fillWorker(m) {
+    if (!$("ohFWorkerL") || !$("ohFWorker")) return; // نسخة الصفحة أقدم من الكود: منوقّعش الشاشة
     const isAdv = $("ohFItem").value === "سلف";
     $("ohFWorkerL").hidden = !isAdv;
     if (!isAdv) return;
@@ -272,10 +273,11 @@
     $("ohFWorker").innerHTML = `<option value="">— اختار العامل —</option>` + ws.map((w) => `<option value="${esc(w.code)}" ${w.code === cur ? "selected" : ""}>${esc(w.name)} (${esc(w.code)})</option>`).join("");
   }
   $("ohFItem").addEventListener("change", () => {
+    if (!$("ohFWorker")) return;
     fillWorker(null);
     if ($("ohFItem").value === "سلف" && !$("ohFNote").value) $("ohFNote").value = "سلفة";
   });
-  $("ohFWorker").addEventListener("change", () => {
+  $("ohFWorker")?.addEventListener("change", () => {
     const w = (profile()?.workers || []).find((x) => x.code === $("ohFWorker").value);
     if (w && (!$("ohFNote").value || /^سلفة/.test($("ohFNote").value))) $("ohFNote").value = "سلفة " + w.name;
   });
@@ -302,7 +304,7 @@
     const m = { id: editing.id || newId(), kind: k, date: $("ohFDate").value, amount: amt, note: D.norm($("ohFNote").value), pay: $("ohFPay").value,
       ...(k === "out" ? { site: $("ohFSite").value, item: $("ohFItem").value, acct: $("ohFAcct").value, rcpt: D.norm($("ohFRcpt").value) } : {}), at: Date.now() };
     if (k === "out" && m.item === "سلف") {
-      const w = (profile()?.workers || []).find((x) => x.code === $("ohFWorker").value);
+      const w = (profile()?.workers || []).find((x) => x.code === $("ohFWorker")?.value);
       if (!w) { toast("اختار العامل اللي خد السلفة", true); return; }
       m.wcode = w.code; m.wname = w.name;
     }
