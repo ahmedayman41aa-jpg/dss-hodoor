@@ -1,0 +1,475 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DSS - حضور</title>
+  <meta name="description" content="تطبيق تسجيل الحضور والأعمال اليومية لمواقع شركة DSS">
+  <meta name="theme-color" content="#18415d">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="DSS حضور">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <!-- الشريط العلوي (يظهر في كل الشاشات ماعدا الافتتاحية) -->
+  <header class="app-header" id="appHeader" hidden>
+    <button type="button" class="hdr-back" id="backBtn" aria-label="رجوع">→</button>
+    <h1 id="hdrTitle">DSS</h1>
+    <img src="icons/logo.png" alt="DSS" class="hdr-logo">
+  </header>
+
+  <!-- ===== الشاشة الافتتاحية ===== -->
+  <section class="screen home" id="scr-home">
+    <div class="home-hero">
+      <div class="home-logo"><img src="icons/logo.png" alt="DSS"></div>
+      <h1>داينامك سوليوشن سيستمز</h1>
+      <p class="en">Dynamic Solution Systems</p>
+      <p class="home-sub">تسجيل الحضور والأعمال اليومية</p>
+    </div>
+    <div class="home-who" id="homeWho" hidden></div>
+    <div class="sync-line" id="syncLine" hidden></div>
+    <div class="home-actions">
+      <div class="activate-card" id="activateCard" hidden>
+        <b id="activateTitle">🔑 التطبيق محتاج تفعيل</b>
+        <p id="activateText">المدير هيبعتلك لينك تفعيل على الواتساب. دوس عليه، أو انسخه ودوس الزرار ده.</p>
+        <button type="button" class="btn btn-primary" id="activateBtn">تفعيل التطبيق</button>
+      </div>
+      <button type="button" class="home-btn primary" id="goNew">
+        <span class="ic">＋</span>
+        <span><b>إضافة حضور</b><small id="todayLabel">تقرير النهارده</small></span>
+      </button>
+      <button type="button" class="home-btn" id="goHistory">
+        <span class="ic">🗓</span>
+        <span><b>الأيام السابقة</b><small id="historyCount">كل التقارير المحفوظة</small></span>
+      </button>
+      <button type="button" class="home-btn ohda-btn" id="goOhda" hidden>
+        <span class="ic">💰</span>
+        <span><b>عهدتي</b><small id="ohdaSub">كشف حساب العهدة</small></span>
+      </button>
+      <button type="button" class="home-btn primary" id="goOwn" hidden>
+        <span class="ic">👔</span>
+        <span><b>لوحة صاحب الشركة</b><small>الحضور • العهد • التمويل</small></span>
+      </button>
+      <button type="button" class="home-btn small" id="goWk" hidden>
+        <span class="ic">👷</span>
+        <span><b>عمالي في المدة</b><small>أيام كل عامل يوم بيوم</small></span>
+      </button>
+      <button type="button" class="home-btn msgs-btn" id="goMsgs" hidden>
+        <span class="ic">📬</span>
+        <span><b>رسايل الإدارة</b><small id="msgsSub"></small></span>
+      </button>
+      <button type="button" class="home-btn small" id="sendData">
+        <span class="ic">📤</span>
+        <span><b>إرسال بياناتي للإدارة</b><small id="sendDataSub">ابعت ملف تقاريرك على الواتساب</small></span>
+      </button>
+    </div>
+    <div class="install-card" id="iosInstall" hidden>
+      <button type="button" class="install-x" id="iosInstallClose" aria-label="إغلاق">✕</button>
+      <b>📲 سطّب التطبيق على الآيفون</b>
+      <ol>
+        <li>دوس على زرار المشاركة <span class="ios-share">⬆</span> اللي تحت في Safari</li>
+        <li>انزل واختار <b>"إضافة إلى الشاشة الرئيسية"</b></li>
+        <li>دوس <b>"إضافة"</b>، وبعد كده افتحه من الأيقونة</li>
+      </ol>
+      <small>لو فاتح اللينك من جوه الواتساب: دوس على النقط ⋯ واختار <b>"فتح في Safari"</b> الأول.</small>
+    </div>
+    <button type="button" class="install-btn" id="androidInstall" hidden>📲 تثبيت التطبيق على الموبايل</button>
+    <p class="home-foot">يعمل بدون إنترنت • البيانات محفوظة على الجهاز<br><button type="button" class="admin-link" id="reactivate" hidden>🔄 تحديث التفعيل</button><button type="button" class="admin-link" id="logoutSup" hidden>🚪 خروج من حساب المشرف</button><button type="button" class="admin-link" id="goAdmin">🔒 لوحة المدير</button></p>
+    <input type="file" id="actFile" accept=".json,application/json" hidden>
+  </section>
+
+  <!-- ===== شاشة إضافة / تعديل الحضور ===== -->
+  <section class="screen" id="scr-edit" hidden>
+    <div class="container" id="scrEditBody">
+      <div class="card">
+        <label class="field">
+          <span>المشروع / الموقع</span>
+          <select id="project"></select>
+        </label>
+        <div class="locked-row">
+          <div><small>القسم</small><b id="deptLbl"></b></div>
+          <div><small>المشرف</small><b id="supLbl"></b></div>
+          <span class="lock" title="مقفول من المدير">🔒</span>
+        </div>
+        <label class="field">
+          <span>التاريخ <em id="dayName"></em></span>
+          <input id="date" type="date">
+        </label>
+        <div class="seg-type" id="typeSeg" role="group" aria-label="نوع التقرير"></div>
+      </div>
+
+      <div class="lock-banner" id="lockBanner" hidden>
+        <b>🔒 <span id="lockMsg"></span></b>
+        <button type="button" class="btn btn-ghost" id="unlockBtn">🔓 عندي كود فتح من المدير</button>
+      </div>
+      <p class="unlocked-note" id="unlockedNote" hidden>🔓 التقرير مفتوح بكود من المدير</p>
+
+      <details class="card dss-card" id="dssCard">
+        <summary><span>فريق D.S.S</span><small id="dssSummary"></small></summary>
+        <div id="staff" class="staff"></div>
+      </details>
+
+      <div class="card">
+        <h2 class="card-title"><span id="peopleTitle">الحضور</span> <span id="countBadge" class="badge">0</span></h2>
+        <input id="wSearch" type="search" placeholder="🔍 دوّر باسم العامل أو الكود" aria-label="بحث عن عامل" autocomplete="off">
+        <div id="suggestWrap" class="suggest">
+          <p class="hint" id="suggestHint">دوس على العامل يتسجل حاضر:</p>
+          <div id="suggest" class="chips"></div>
+          <div id="otherWrap" hidden>
+            <p class="hint">عمال تانيين في قسمك (مواقع تانية):</p>
+            <div id="suggestOther" class="chips"></div>
+          </div>
+          <div class="suggest-actions">
+            <button type="button" class="link-btn" id="sameYest">📋 نفس عمال امبارح</button>
+            <button type="button" class="link-btn" id="addAllSuggest">إضافة كل عمال الموقع</button>
+            <button type="button" class="link-btn muted" id="addNewWorker">＋ عامل مش في القايمة</button>
+          </div>
+          <form id="newWForm" class="new-w" hidden autocomplete="off">
+            <b>عامل جديد (مش في القايمة)</b>
+            <input type="text" id="newWName" placeholder="اسم العامل بالكامل">
+            <div class="add-row">
+              <select id="newJobSel" aria-label="المهنة"></select>
+            <select id="newDeptSel" aria-label="القسم" hidden></select>
+              <button type="submit" class="btn btn-primary">＋ إضافة</button>
+            </div>
+            <button type="button" class="link-btn muted" id="newWCancel">إلغاء</button>
+          </form>
+        </div>
+      </div>
+
+      <div id="people" class="people"></div>
+      <div class="card photo-card" id="photoCard" hidden>
+        <h2 class="card-title">📸 صورة للعمال <small class="opt" id="photoOpt">(اختياري)</small></h2>
+        <p class="hint" id="geoLine" hidden></p>
+        <img id="photoPrev" class="photo-prev" alt="صورة العمال" hidden>
+        <div class="row2">
+          <button type="button" class="btn btn-ghost" id="photoBtn">📸 صوّر العمال</button>
+          <button type="button" class="btn btn-danger-ghost" id="photoDel" hidden>🗑 شيل الصورة</button>
+        </div>
+        <input type="file" id="photoFile" accept="image/*" capture="environment" hidden>
+      </div>
+      <p id="emptyPeople" class="empty">لسه مفيش حد. دوس على أسامي العمال اللي فوق علشان يتسجلوا حاضرين.</p>
+    </div>
+    <footer class="actions">
+      <button type="button" class="btn btn-ghost" id="previewBtn">👁 معاينة</button>
+      <button type="button" class="btn btn-primary" id="sendBtn">📤 إرسال صورة</button>
+    </footer>
+  </section>
+
+  <!-- ===== شاشة الأيام السابقة ===== -->
+  <section class="screen" id="scr-history" hidden>
+    <div class="container">
+      <div class="filters">
+        <select id="fProject" aria-label="فلتر المشروع"></select>
+        <select id="fDept" aria-label="فلتر القسم"></select>
+      </div>
+      <div id="historyList"></div>
+      <p id="emptyHistory" class="empty" hidden>مفيش تقارير محفوظة لسه.</p>
+      <div class="backup">
+        <p class="hint">نسخة احتياطية: احفظ كل التقارير في ملف، علشان لو غيّرت الموبايل أو اتمسح التطبيق.</p>
+        <div class="row2">
+          <button type="button" class="btn btn-ghost" id="exportBtn">⬇ حفظ نسخة</button>
+          <button type="button" class="btn btn-ghost" id="importBtn">⬆ استرجاع نسخة</button>
+        </div>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== شاشة عرض تقرير ===== -->
+  <section class="screen" id="scr-view" hidden>
+    <div class="container">
+      <div class="preview-box"><img id="previewImg" alt="صورة التقرير"></div>
+    </div>
+    <footer class="actions three" id="viewActions">
+      <button type="button" class="btn btn-danger-ghost" id="delBtn" aria-label="حذف التقرير">🗑</button>
+      <button type="button" class="btn btn-ghost" id="editBtn">✏ تعديل</button>
+      <button type="button" class="btn btn-primary" id="viewSendBtn">📤 إرسال صورة</button>
+    </footer>
+  </section>
+
+  <!-- ===== عهدتي (المشرف) ===== -->
+  <section class="screen" id="scr-ohda" hidden>
+    <div class="container" id="ohBody"></div>
+    <footer class="actions" id="ohActs" hidden>
+      <button type="button" class="btn btn-ghost" data-k="in">💵 استلمت</button>
+      <button type="button" class="btn btn-primary" data-k="out">＋ مصروف</button>
+    </footer>
+  </section>
+
+  <!-- ===== لوحة صاحب الشركة ===== -->
+  <section class="screen" id="scr-own" hidden>
+    <div class="container">
+      <div class="srv-bar"><button type="button" class="btn btn-primary" id="owSync">🔄 تحديث</button><small id="owInfo"></small></div>
+      <div class="tabs" id="owTabs" role="tablist">
+        <button type="button" data-t="att" aria-selected="true">الحضور</button>
+        <button type="button" data-t="card" aria-selected="false">🪪 كارت العامل</button>
+        <button type="button" data-t="ohda" aria-selected="false">💰 العهد</button>
+        <button type="button" data-t="fund" aria-selected="false">💼 التمويل</button>
+      </div>
+      <div id="owBody"></div>
+    </div>
+  </section>
+
+  <!-- ===== عمالي في المدة (المشرف) ===== -->
+  <section class="screen" id="scr-mywk" hidden><div class="container" id="wkBody"></div></section>
+
+  <!-- ===== رسايل الإدارة (المشرف) ===== -->
+  <section class="screen" id="scr-msgs" hidden><div class="container" id="msgsBody"></div></section>
+
+  <!-- ===== رسايل للمشرفين (المدير) ===== -->
+  <section class="screen" id="scr-amsgs" hidden>
+    <div class="container">
+      <form class="card" id="amForm" autocomplete="off">
+        <h2 class="card-title">📢 رسالة جديدة</h2>
+        <textarea id="amText" rows="4" placeholder="اكتب الرسالة…" class="am-text"></textarea>
+        <div class="row2">
+          <select id="amKind" aria-label="لمين"><option value="all">كل المشرفين</option><option value="sid">مشرف معيّن</option><option value="site">مشرفين موقع</option><option value="owner">👔 صاحب الشركة</option></select>
+          <select id="amTo" aria-label="الاختيار" hidden></select>
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">📤 إرسال</button>
+        <p class="hint" id="amInfo"></p>
+      </form>
+      <h2 class="card-title">الرسايل اللي اتبعتت</h2>
+      <div id="amList"></div>
+    </div>
+  </section>
+
+  <!-- ===== العهد (المدير) ===== -->
+  <section class="screen" id="scr-aohda" hidden>
+    <div class="container">
+      <div class="srv-bar"><button type="button" class="btn btn-primary" id="aoSync">🔄 تحديث</button><small id="aoInfo"></small></div>
+      <div id="aoBody"></div>
+    </div>
+    <footer class="actions one">
+      <button type="button" class="btn btn-primary" id="aoExport">📒 تصدير للدفتر</button>
+    </footer>
+  </section>
+
+  <dialog id="ohFDlg" class="dlg oh-dlg">
+    <form id="ohFForm" autocomplete="off">
+      <h3 id="ohFTitle"></h3>
+      <div class="row2">
+        <label class="field"><span>التاريخ</span><input type="date" id="ohFDate"></label>
+        <label class="field"><span>المبلغ (جنيه)</span><input type="text" id="ohFAmt" inputmode="decimal" placeholder="0"></label>
+      </div>
+      <div id="ohFOut">
+        <label class="field"><span>الموقع</span><select id="ohFSite"></select></label>
+        <label class="field"><span>البند</span><select id="ohFItem"></select></label>
+        <label class="field" id="ohFWorkerL" hidden><span>💸 السلفة لمين؟</span><select id="ohFWorker"></select></label>
+        <label class="field"><span>على حساب <small>(لو الفلوس لحساب حد)</small></span><select id="ohFAcct"></select></label>
+      </div>
+      <label class="field"><span id="ohFNoteL">البيان</span><input type="text" id="ohFNote"></label>
+      <div class="row2">
+        <label class="field"><span>طريقة الدفع</span><select id="ohFPay"></select></label>
+        <label class="field" id="ohFRcptRow"><span>رقم الإيصال <small>(لو موجود)</small></span><input type="text" id="ohFRcpt"></label>
+      </div>
+      <img id="ohFPhPrev" class="photo-prev" alt="صورة الإيصال" hidden>
+      <button type="button" class="btn btn-ghost btn-block" id="ohFPhBtn">📷 صورة الإيصال (اختياري)</button>
+      <input type="file" id="ohFPhFile" accept="image/*" hidden>
+      <div class="dlg-actions">
+        <button type="submit" class="btn btn-primary">حفظ</button>
+        <button type="button" class="btn btn-ghost" id="ohFCancel">إلغاء</button>
+        <button type="button" class="btn btn-danger-ghost" id="ohFDel" hidden>🗑 مسح</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="aoGDlg" class="dlg">
+    <form id="aoGForm" autocomplete="off">
+      <h3>💵 تسليم عهدة</h3>
+      <p class="hint">لو المشرف سجّل إنه استلم نفس المبلغ (فرق 3 أيام بالكتير)، التطبيق بيطابقهم ومبيتحسبش مرتين.</p>
+      <div class="row2">
+        <label class="field"><span>التاريخ</span><input type="date" id="aoGDate"></label>
+        <label class="field"><span>المبلغ</span><input type="number" id="aoGAmt" inputmode="decimal" step="0.01"></label>
+      </div>
+      <label class="field"><span>طريقة الدفع</span><select id="aoGPay"></select></label>
+      <label class="field"><span>ملاحظة</span><input type="text" id="aoGNote" placeholder="اختياري"></label>
+      <div class="dlg-actions">
+        <button type="submit" class="btn btn-primary">حفظ</button>
+        <button type="button" class="btn btn-ghost" id="aoGCancel">إلغاء</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="msgDlg" class="dlg msg-dlg">
+    <h3>📬 رسالة من الإدارة</h3>
+    <small id="msgDlgAt"></small>
+    <p id="msgDlgText"></p>
+    <div class="dlg-actions"><button type="button" class="btn btn-primary" id="msgDlgOk">✓ تمام، قريتها</button></div>
+  </dialog>
+  <dialog id="ohPhDlg" class="dlg">
+    <img id="ohPhImg" class="photo-prev" alt="صورة الإيصال">
+    <div class="dlg-actions"><button type="button" class="btn btn-ghost" id="ohPhClose">إغلاق</button></div>
+  </dialog>
+
+  <!-- ===== لوحة المدير: المشرفين والعمال ===== -->
+  <section class="screen" id="scr-setup" hidden>
+    <div class="container">
+      <div class="bk-banner" id="setupBk" hidden>💾 فيه تغييرات لسه متتحفظتش في نسخة احتياطية <button type="button" class="btn btn-primary" id="bkNow2">احفظ دلوقتي</button></div>
+      <div class="card">
+        <h2 class="card-title">1) سجل العمال من ملف النظام المالي</h2>
+        <p class="hint">اختار ملف النظام المالي (الإكسيل). التطبيق بياخد منه: العمال الشغالين بأكوادهم، والمواقع، والأقسام، والمدد.</p>
+        <div id="regStatus" class="reg-status"></div>
+        <button type="button" class="btn btn-ghost btn-block" id="regImport">📂 استيراد من ملف الإكسيل</button>
+        <input type="file" id="regFile" accept=".xlsx,.xlsm,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+      </div>
+      <div class="card">
+        <h2 class="card-title">2) المشرفين <span class="badge" id="supCount">0</span></h2>
+        <p class="hint" id="verInfo"></p>
+        <div id="supList"></div>
+        <form id="supForm" class="sup-form" hidden autocomplete="off">
+          <h3 id="supFormTitle">مشرف جديد</h3>
+          <label class="field"><span>اسم المشرف</span><input type="text" id="sfName" placeholder="مثال: م. محمود السيد"></label>
+          <label class="chk sf-ohda"><input type="checkbox" id="sfOhda"> 💰 عهدة بس (ماسك عهدة ومعندوش حضور وانصراف)</label>
+          <div class="field"><span>القسم (قسم أو أكتر — الصيانة لوحدها)</span><div id="sfDept" class="checks"></div></div>
+          <div class="field"><span>المواقع (موقع أو أكتر)</span><div id="sfSites" class="checks"></div></div>
+          <div class="row2">
+            <button type="button" class="btn btn-ghost" id="sfCancel">إلغاء</button>
+            <button type="submit" class="btn btn-primary">حفظ</button>
+          </div>
+        </form>
+        <button type="button" class="btn btn-primary btn-block" id="supAdd">＋ مشرف جديد</button>
+        <p class="hint">بعد ما تحفظ المشرف، دوس "🔗 لينك التفعيل" وابعته له على الواتساب (صالح 24 ساعة). ولو سجل العمال اتحدّث، ابعتله لينك جديد.</p>
+      </div>
+      <div class="card">
+        <h2 class="card-title">3) الإعدادات والنسخة الاحتياطية</h2>
+        <h3 class="sub-h">👔 صاحب الشركة</h3>
+        <p class="hint">لينك لموبايل صاحب الشركة (آيفون): يشوف الحضور والعهد، ويسجّل التمويل اللي بيطلّعه. صالح 24 ساعة، وأي موبايل جديد بيقفل القديم.</p>
+        <div class="row2"><button type="button" class="btn btn-primary" id="ownLink">👔 لينك صاحب الشركة</button><button type="button" class="btn btn-danger-ghost" id="ownOff">⛔ قفل موبايله</button></div>
+        <h3 class="sub-h">🚚 السواقين باليومية</h3>
+        <p class="hint">السواقين دول بيتسجلوا في الحضور عادي، بس بيتشالوا من شيت "للسراكي" وبيطلعلهم شيت "السواقين" يوم بيوم (ذهاب + سهرة ÷ 9) تلزقه في شيت كل سواق.</p>
+        <div id="drvList"></div>
+        <select id="drvCode" class="card-sel"></select>
+        <div class="row2"><input type="text" id="drvSheet" placeholder="اسم شيته: ربع نقل - احمد شحاته"><button type="button" class="btn btn-ghost" id="drvAdd">＋ إضافة سواق</button></div>
+        <label class="field"><span>أقصى ساعات سهر في اليوم للعامل</span><input type="number" id="otMaxIn" min="1" max="16" step="0.5" inputmode="decimal"></label>
+        <p class="hint">النسخة الاحتياطية متشفرة بمفتاح المدير: لو الموبايل ضاع، تقدر ترجّع كل حاجة على موبايل جديد بالملف + المفتاح بس.</p>
+        <div class="row2">
+          <button type="button" class="btn btn-primary" id="bkNow">💾 نسخة احتياطية</button>
+          <button type="button" class="btn btn-ghost" id="bkRestore">♻ ترجيع نسخة</button>
+        </div>
+        <p class="hint" id="autoBkInfo"></p>
+        <button type="button" class="btn btn-ghost btn-block" id="bkSrv">♻ ترجيع آخر نسخة أوتوماتيك من السيرفر</button>
+        <input type="file" id="bkFile" accept=".json,application/json" hidden>
+        <label class="field"><span>ساعة تذكير المشرف لو منزلش الحضور (كل يوم)</span><input type="number" id="rhIn" min="5" max="23" step="1" inputmode="numeric"></label>
+        <h3 class="sub-h">🔔 الإشعارات</h3>
+        <p class="hint" id="pushStatus"></p>
+        <div class="row2">
+          <button type="button" class="btn btn-primary" id="pushOn">🔔 تفعيل الإشعارات</button>
+          <button type="button" class="btn btn-ghost" id="pushTest">إشعار تجربة</button>
+        </div>
+      </div>
+      <div class="card danger-card">
+        <h2 class="card-title">🧹 بداية جديدة</h2>
+        <p class="hint">بيمسح كل التجارب (التقارير على السيرفر وعندك، والمشرفين، والسجل، والإعدادات) ويرجّع التطبيق جديد. باسورد المدير ومفتاحه بيفضلوا.</p>
+        <button type="button" class="btn btn-danger-ghost btn-block" id="freshStart">🧹 مسح كل حاجة والبدء من جديد</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== لوحة المدير ===== -->
+  <section class="screen" id="scr-admin" hidden>
+    <div class="container">
+      <div class="card">
+        <label class="field"><span>الفترة</span><select id="aPeriod"></select></label>
+        <div class="row2" id="aCustom" hidden>
+          <label class="field"><span>من</span><input type="date" id="aFrom"></label>
+          <label class="field"><span>إلى</span><input type="date" id="aTo"></label>
+        </div>
+        <div class="filters three-f">
+          <select id="aProject" aria-label="المشروع"></select>
+          <select id="aDept" aria-label="القسم"></select>
+          <select id="aSup" aria-label="المشرف"></select>
+        </div>
+      </div>
+      <div class="srv-bar"><button type="button" class="btn btn-primary" id="aSyncBtn">🔄 تحديث من السيرفر</button><small id="aSyncInfo"></small></div>
+      <div class="row2 setup-link">
+        <button type="button" class="btn btn-ghost" id="goSetup">⚙ المشرفين والتفعيل</button>
+        <button type="button" class="btn btn-ghost" id="goAOhda">💰 العهد</button>
+      </div>
+      <button type="button" class="btn btn-ghost btn-block setup-link" id="goAMsgs">📢 رسايل للمشرفين</button>
+      <div class="bk-banner" id="bkBanner" hidden>💾 فيه تغييرات لسه متتحفظتش في نسخة احتياطية <button type="button" class="btn btn-primary" id="bkNow3">احفظ دلوقتي</button></div>
+      <div class="warn-box" id="aWarn" hidden></div>
+      <div class="a-stats" id="aStats"></div>
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" data-tab="workers" aria-selected="true">إجمالي العمال</button>
+        <button type="button" role="tab" data-tab="matrix" aria-selected="false">الكشف اليومي</button>
+        <button type="button" role="tab" data-tab="card" aria-selected="false">🪪 كارت العامل</button>
+        <button type="button" role="tab" data-tab="summary" aria-selected="false">المشاريع</button>
+        <button type="button" role="tab" data-tab="reports" aria-selected="false">التقارير</button>
+      </div>
+      <div id="aBody"></div>
+      <div class="card a-sources">
+        <h2 class="card-title">الملفات المستوردة</h2>
+        <div id="aSources"></div>
+        <p class="hint">لما مشرف يبعتلك ملف بياناته على الواتساب: نزّله، وبعدين دوس "📥 ملفات" واختاره. وصور التقارير اللي في الجروب: احفظها ودوس "📷 صور" واختارها كلها مرة واحدة — التطبيق بيقرا الكود اللي في كل صورة ويقارنه بالملفات. التقارير المتكررة مش بتتحسب مرتين.</p>
+        <div class="row2">
+          <button type="button" class="btn btn-ghost" id="aChangePass">🔑 تغيير الباسورد</button>
+          <button type="button" class="btn btn-danger-ghost" id="aClear">🗑 مسح بيانات المدير</button>
+        </div>
+      </div>
+      <input type="file" id="aFiles" accept=".json,application/json" multiple hidden>
+      <input type="file" id="aImgs" accept="image/*" multiple hidden>
+    </div>
+    <footer class="actions a3">
+      <button type="button" class="btn btn-ghost" id="aImport">📥 ملفات</button>
+      <button type="button" class="btn btn-ghost" id="aImgBtn">📷 صور</button>
+      <button type="button" class="btn btn-primary" id="aExport">📊 تصدير Excel</button>
+    </footer>
+  </section>
+
+  <dialog id="linkDlg" class="dlg">
+    <form id="linkForm" autocomplete="off">
+      <h3 id="linkTitle">🔑 لينك التفعيل من المدير</h3>
+      <p class="hint">لو دوست على اللينك في الواتساب ومفتحش التطبيق: اعمل ضغطة طويلة على رسالة اللينك ← نسخ، وبعدين الصقه هنا.</p>
+      <textarea id="linkInput" rows="3" dir="ltr" placeholder="https://dss-hodoor.netlify.app/go.html#v1…"></textarea>
+      <div class="dlg-actions">
+        <button type="button" class="btn btn-ghost" id="linkPaste">📋 لصق</button>
+        <button type="submit" class="btn btn-primary">تأكيد</button>
+        <button type="button" class="link-btn muted" id="linkCancel">إلغاء</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="authDlg" class="dlg auth-dlg">
+    <form id="authForm" autocomplete="off">
+      <h3 id="authTitle"></h3>
+      <p id="authMsg" class="hint"></p>
+      <input type="password" id="authInput" autocomplete="off" autocapitalize="off" spellcheck="false" dir="ltr">
+      <div class="dlg-actions">
+        <button type="submit" class="btn btn-primary" id="authOk">دخول</button>
+        <button type="button" class="btn btn-ghost" id="authCancel">إلغاء</button>
+        <button type="button" class="link-btn muted" id="authForgot" hidden>نسيت الباسورد؟</button>
+      </div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="toast" role="status" hidden></div>
+  <div id="busy" class="busy" hidden><div class="spinner"></div><p>جاري تجهيز الصورة…</p></div>
+  <dialog id="readyDlg" class="dlg">
+    <h3>الصورة جاهزة ✅</h3>
+    <div class="dlg-actions">
+      <button id="dlgShare" type="button" class="btn btn-primary">مشاركة / واتساب</button>
+      <button id="dlgDownload" type="button" class="btn btn-ghost">حفظ على الجهاز</button>
+      <button id="dlgClose" type="button" class="btn btn-ghost">إغلاق</button>
+    </div>
+  </dialog>
+
+  <div id="reportHost" class="report-host" aria-hidden="true"></div>
+
+  <script src="vendor/html2canvas.min.js" defer></script>
+  <script src="vendor/qrcode.js" defer></script>
+  <script src="vendor/jsQR.js" defer></script>
+  <script src="sec.js" defer></script>
+  <script src="vendor/xlsx.mini.min.js" defer></script>
+  <script src="app.js" defer></script>
+  <script src="admin.js" defer></script>
+  <script src="ohda.js" defer></script>
+  <script src="msgs.js" defer></script>
+  <script src="wk.js" defer></script>
+  <script src="owner.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>DSS - لينك من المدير</title>
+  <meta name="theme-color" content="#18415d">
+  <meta name="robots" content="noindex">
+  <link rel="icon" href="icons/icon-192.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+  <style>
+    body { background: radial-gradient(120% 70% at 50% 0%, #235a80 0%, #18415d 55%, #0f2a3d 100%); color: #fff; min-height: 100vh; padding: 24px 16px; }
+    .go { max-width: 460px; margin: 0 auto; text-align: center; }
+    .go .home-logo { width: 110px; height: 110px; border-radius: 28px; margin-bottom: 12px; }
+    .go .home-logo img { width: 82px; }
+    .box { background: #fff; color: var(--ink); border-radius: 20px; padding: 18px; margin-top: 16px; text-align: right; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
+    .box h2 { margin: 0 0 6px; color: var(--brand); font-size: 20px; }
+    .box .who { background: var(--bg); border-radius: 12px; padding: 10px 12px; margin: 10px 0; font-weight: 800; line-height: 1.7; }
+    .box .who small { display: block; color: var(--muted); font-weight: 700; }
+    .box .btn { width: 100%; margin-top: 8px; }
+    .steps { margin: 6px 0 0; padding-inline-start: 20px; line-height: 1.9; font-size: 15px; }
+    .bad { color: var(--bad); font-weight: 800; }
+    .exp { font-size: 13px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="go">
+    <div class="home-logo"><img src="icons/logo.png" alt="DSS"></div>
+    <h1 style="margin:0;font-size:22px">DSS حضور</h1>
+    <div class="box" id="box"><p>جاري قراية اللينك…</p></div>
+  </div>
+  <script src="sec.js"></script>
+  <script>
+  (async () => {
+    const S = window.DSSSec, box = document.getElementById("box");
+    const token = decodeURIComponent(location.hash.slice(1));
+    const ua = navigator.userAgent, isAndroid = /android/i.test(ua), isIOS = /iphone|ipad|ipod/i.test(ua);
+    const esc = (t) => String(t ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    const o = await S.readToken(token);
+    if (!o) { box.innerHTML = `<h2>⚠ اللينك ده مش صالح</h2><p class="bad">اللينك ناقص أو متعدّل. اطلب من المدير يبعتهولك تاني، وافتحه زي ما هو.</p>`; return; }
+    const expired = !o.exp || Date.now() > o.exp;
+    const expTxt = o.exp ? new Date(o.exp).toLocaleString("ar-EG", { dateStyle: "short", timeStyle: "short" }) : "";
+    const what = o.k === "own" ? `<h2>👔 لوحة صاحب الشركة</h2><div class="who">${esc(o.n)}</div>` : o.k === "act"
+      ? `<h2>🔑 تفعيل حساب مشرف</h2><div class="who">${esc(o.n)}<small>القسم: ${esc(o.dp)} • المواقع: ${o.st.map(esc).join("، ")}</small></div>`
+      : `<h2>🔓 فتح تقرير مقفول</h2><div class="who">${esc(o.id.split("|")[1])}<small>تاريخ ${esc(o.id.split("|")[0].split("-").reverse().join("/"))}</small></div>`;
+    if (expired) { box.innerHTML = what + `<p class="bad">⏰ اللينك ده انتهى (كان صالح لحد ${esc(expTxt)}). اطلب لينك جديد من المدير.</p>`; return; }
+    const link = S.linkFor(S.extractToken(token).raw);
+    const intent = `intent://t/${S.extractToken(token).raw}#Intent;scheme=dsshodoor;package=com.dss.attendance;S.browser_fallback_url=${encodeURIComponent(location.origin + "/go.html?noapp=1" + location.hash)};end`;
+    const noapp = /noapp=1/.test(location.search);
+    let html = what + `<p class="exp">صالح لحد: ${esc(expTxt)}</p>`;
+    if (isAndroid) {
+      html += `<a class="btn btn-primary" href="${intent}">📲 افتح في تطبيق DSS حضور</a>`;
+      html += `${noapp ? `<p class="bad">التطبيق مش متسطّب على الموبايل ده.</p>` : ""}<a class="btn btn-ghost" href="${S.APK}">📥 نزّل التطبيق (أندرويد)</a>
+        <p class="hint">بعد ما تسطّبه، ارجع للواتساب ودوس على اللينك تاني.</p>`;
+    } else {
+      html += `<button class="btn btn-primary" id="copy">📋 انسخ اللينك</button>
+        <ol class="steps"><li>افتح أيقونة <b>DSS حضور</b> اللي على الشاشة</li><li>دوس <b>${o.k === "unl" ? "عندي كود فتح من المدير" : "تفعيل التطبيق"}</b></li><li>دوس <b>📋 لصق</b> وبعدين <b>تأكيد</b></li></ol>
+        <a class="btn btn-ghost" href="/#t=${encodeURIComponent(S.extractToken(token).raw)}">🌐 أو كمّل على نسخة الويب هنا</a>`;
+    }
+    box.innerHTML = html;
+    const cp = document.getElementById("copy");
+    if (cp) cp.onclick = async () => { try { await navigator.clipboard.writeText(link); cp.textContent = "✅ اتنسخ"; } catch { prompt("انسخ اللينك:", link); } };
+    if (isAndroid && !noapp) setTimeout(() => { location.href = intent; }, 400);
+  })();
+  </script>
+</body>
+</html>
