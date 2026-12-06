@@ -368,9 +368,10 @@
   function renderAdmin() {
     const S_ = aState();
     const cfgs = S_.cfgs.slice().sort((a, b) => supName(a.sid).localeCompare(supName(b.sid), "ar"));
-    const pendExp = S_.moves.filter((m) => (m.kind === "out" && counted(m) || m.src === "own" && !m.deleted && !m.rejected) && !m.exported).length + (S_.owner || []).filter((m) => !m.deleted && !m.exported).length;
-    $("aoExport").textContent = `📒 تصدير للدفتر${pendExp ? ` (${pendExp} سطر جديد)` : ""}`;
     if (aSel && !cfgs.some((c) => c.sid === aSel)) aSel = null;
+    const sc = expScope(S_);
+    const pendExp = S_.moves.filter((m) => sc.mine(m) && (m.kind === "out" && counted(m) || m.src === "own" && !m.deleted && !m.rejected) && !m.exported).length + (S_.owner || []).filter((m) => sc.ownMine(m) && !m.deleted && !m.exported).length;
+    $("aoExport").textContent = `📒 تصدير للدفتر${aSel ? ` — ${supName(aSel)} بس` : " — كل المشرفين"}${pendExp ? ` (${pendExp} سطر جديد)` : ""}`;
     if (!aSel) {
       $("aoBody").innerHTML = (cfgs.map((cfg) => {
         const cs = cyclesOf(cfg.sid), cy = cs.find((c) => !c.closed_at) || cs[cs.length - 1];
@@ -482,10 +483,17 @@
     if (d) { $("aoGDlg").close(); mergeSid(d); toast(`💵 اتسجّل تسليم ${money(amount)} — لو المشرف سجّل نفس المبلغ مش هيتحسب مرتين`); }
   });
 
+  // نطاق التصدير: لو فاتح مشرف معيّن ← عهدته بس (وتمويل صاحب الشركة لحساب عهدته). من القايمة ← كل المشرفين
+  function expScope(S_) {
+    const only = aSel, acct = only ? S_.cfgs.find((c) => c.sid === only)?.acct : null;
+    return { only, mine: (m) => !only || m.sid === only, ownMine: (m) => !only || (!!acct && m.acct === acct) };
+  }
   /* تصدير للدفتر: نفس أعمدة شيت المصروفات (B..M) علشان تتلزق في "دفتر الحركة" */
   async function exportLedger() {
     const X = window.XLSX; if (!X) { toast("مكتبة الإكسيل لسه بتحمّل", true); return; }
-    const S_ = aState(), cfg = new Map(S_.cfgs.map((c) => [c.sid, c]));
+    const S_0 = aState(), sc = expScope(S_0), cfg = new Map(S_0.cfgs.map((c) => [c.sid, c]));
+    const S_ = { ...S_0, moves: S_0.moves.filter(sc.mine), cycles: S_0.cycles.filter(sc.mine), owner: (S_0.owner || []).filter(sc.ownMine) };
+    const who = sc.only ? supName(sc.only) : "كل المشرفين";
     const asDate = (iso) => { const [y, m, d] = iso.split("-").map(Number); return new Date(Date.UTC(y, m - 1, d)); };
     const fresh = S_.moves.filter((m) => m.kind === "out" && counted(m) && !m.exported).sort((a, b) => a.sid.localeCompare(b.sid) || sortMoves(a, b));
     const wb = X.utils.book_new();
@@ -512,15 +520,15 @@
     }
     add(sum, "كشف العهد", [18, 18, 10, 12, 11, 11, 11, 11, 11, 18]);
     wb.Workbook = { Views: [{ RTL: true }] };
-    const file = new File([X.write(wb, { type: "array", bookType: "xlsx", cellDates: true })], `DSS_Ohda_Ledger_${todayISO()}.xlsx`, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
-    const res = await D.shareFile(file, `العهد للدفتر - ${fresh.length} سطر جديد`);
+    const file = new File([X.write(wb, { type: "array", bookType: "xlsx", cellDates: true })], `DSS_Ohda_Ledger_${sc.only ? String(sc.only).replace(/[^\w-]/g, "") + "_" : ""}${todayISO()}.xlsx`, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const res = await D.shareFile(file, `العهد للدفتر (${who}) - ${fresh.length + ownFresh.length} سطر جديد`);
     if (res === "unsupported" || res === "retry") await D.saveFile(file);
     if (res === "cancelled" || !(fresh.length + ownFresh.length)) return;
-    if (!confirm(`لزقت الـ ${fresh.length + ownFresh.length} سطر في دفتر الحركة؟\nلو "موافق" هتتعلّم إنها اتنقلت، ومش هتطلع في "للدفتر" تاني (زي ✓ في عمود "اتنقل؟").`)) return;
+    if (!confirm(`${who}:\nلزقت الـ ${fresh.length + ownFresh.length} سطر في دفتر الحركة؟\nلو "موافق" هتتعلّم إنها اتنقلت، ومش هتطلع في "للدفتر" تاني (زي ✓ في عمود "اتنقل؟").`)) return;
     const now = new Date(), p2 = (n) => String(n).padStart(2, "0");
     const batch = `${now.getFullYear()}${p2(now.getMonth() + 1)}${p2(now.getDate())}-${p2(now.getHours())}${p2(now.getMinutes())}`;
     const d = await call("ohda_mark", { items: [...fresh.map((m) => [m.sid, m.id]), ...ownFresh.map((m) => m.key)], batch });
-    if (d) { await aPull(true); toast(`📒 ${fresh.length + ownFresh.length} سطر اتعلّموا إنهم اتنقلوا للدفتر`); }
+    if (d) { await aPull(true); toast(`📒 ${fresh.length + ownFresh.length} سطر اتعلّموا إنهم اتنقلوا للدفتر (${who})`); }
   }
   $("aoExport").addEventListener("click", () => exportLedger().catch((e) => { console.error(e); toast("حصلت مشكلة في ملف الإكسيل", true); }));
   $("aoSync").addEventListener("click", () => aPull(false));
