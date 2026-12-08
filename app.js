@@ -235,7 +235,7 @@
     syncing = true; renderSync();
     try {
       const snap = list.map((r) => ({ rid: reportId(r), upd: r.updatedAt, sent: (r.sentAt || 0) > (r.sentSynced || 0), sentAt: r.sentAt }));
-      const res = await window.DSSSec.api("sync", { sid: p.supId, secret: p.srv.secret, dev: deviceId(), ...extra,
+      const res = await window.DSSSec.api("sync", { sid: p.supId, secret: p.srv.secret, dev: deviceId(), profAt: p.profAt || 0, ...extra,
         reports: list.map((r, i) => ({ rid: snap[i].rid, date: r.date, project: r.project, dept: r.dept, type: typeOf(r), sent: snap[i].sent, data: r })) });
       if (!res.ok) {
         if (res.status === 403) { p.srv.blocked = res.error; store.set("dss2.profile", p); toast(SRV_ERR[res.error] || "⛔ السيرفر رفض الموبايل ده", true); }
@@ -253,6 +253,7 @@
       for (const d of res.data.deleted || []) { const r = reports[d.rid]; if (r && (r.updatedAt || 0) < d.at) { delete reports[d.rid]; gone++; } }
       if (gone) toast(`🗑 المدير مسح ${gone} تقرير`);
       if (res.data.cfg) { const st = getSettings(); if (st.rh !== res.data.cfg.rh) setSettings({ rh: res.data.cfg.rh }); }
+      if (res.data.prof) await applyProf(res.data.prof);
       if (window.DSSMsgs) { window.DSSMsgs.syncDone(extra); window.DSSMsgs.onSync(res.data.msgs); }
       if (typeof res.data.strict === "boolean" && !!p.strict !== res.data.strict) { const q = getProfile(); q.strict = res.data.strict; store.set("dss2.profile", q); if (res.data.strict) toast("📸📍 المدير شغّل: الصورة والموقع بقوا إجباري مع كل تقرير حضور"); }
       // صور العمال للتقارير اللي وصلت (لو المشرف ملتزم بصورة + موقع، أو صوّر من نفسه)
@@ -320,6 +321,25 @@
   setInterval(() => { if (pendingSync().length) syncNow(); }, 120000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) syncSoon(500); });
 
+  // المدير حدّث المواقع أو العمال من لوحته: بيوصلوا هنا مع المزامنة (موقّعين بمفتاحه) من غير لينك تفعيل جديد
+  async function applyProf(tok) {
+    const o = await window.DSSSec.readToken(tok), p = getProfile();
+    if (!o || o.k !== "prof" || !p || o.sid !== p.supId || !Array.isArray(o.st) || !o.iat || o.iat <= (p.profAt || 0)) return;
+    const W = (o.w || []).map((a) => ({ code: a[0], name: a[1], job: a[2], dept: a[3], site: a[4], label: a[5] || `${a[0]} - ${a[1]}` }));
+    const newSites = o.st.filter((x) => !p.sites.includes(x)), had = new Set((p.workers || []).map((w) => w.code)), newW = W.filter((w) => !had.has(w.code));
+    const q = { ...p, name: o.n, dept: o.dp, depts: o.ds || [o.dp], sites: o.st, ohdaOnly: !!o.oo, otMax: o.om || p.otMax || 6, workers: W, profAt: o.iat };
+    store.set("dss2.profile", q);
+    // العمال اللي كان كاتبهم بإيده وبقوا في السجل بأكوادهم: يتشالوا من «عمال جداد»
+    const nk = "dss2.newWorkers." + q.supId, names = new Set(W.map((w) => w.name));
+    store.set(nk, store.get(nk, []).filter((w) => !names.has(w.name)));
+    const st = getSettings(); if (!q.sites.includes(st.project)) setSettings({ project: q.sites[0] || "" });
+    setSettings({ supervisor: q.name, dept: q.dept });
+    const parts = [];
+    if (newSites.length) parts.push(`📍 مواقع جديدة: ${newSites.join("، ")}`);
+    if (newW.length) parts.push(`👷 ${newW.length} عامل جديد`);
+    toast(parts.length ? `✅ المدير حدّث بياناتك — ${parts.join(" • ")}` : "✅ المدير حدّث بياناتك");
+    if (location.hash === "" || location.hash === "#home") openHome();
+  }
   async function handleToken(text) {
     const S = window.DSSSec;
     if (!S || !S.extractToken(text)) { toast("ده مش لينك من المدير. انسخ اللينك كله زي ما هو", true); return false; }
@@ -337,7 +357,7 @@
       const res = await S.api("activate", { token: text, dev: deviceId() });
       el.busy.hidden = true;
       if (!res.ok) { toast(SRV_ERR[res.error] || "مقدرتش أفعّل دلوقتي. جرّب تاني", true); return false; }
-      const prof = { ohdaOnly: !!o.oo, supId: o.sid, name: o.n, dept: o.dp, depts: o.ds || [o.dp], sites: o.st, otMax: o.om || 6, signed: true, v: 6, srv: { secret: res.data.secret }, jti: o.j, issuedAt: o.iat, actAt: nowEff(),
+      const prof = { ohdaOnly: !!o.oo, supId: o.sid, name: o.n, dept: o.dp, depts: o.ds || [o.dp], sites: o.st, otMax: o.om || 6, signed: true, v: 6, srv: { secret: res.data.secret }, jti: o.j, issuedAt: o.iat, profAt: o.iat, actAt: nowEff(),
         workers: (o.w || []).map((a) => ({ code: a[0], name: a[1], job: a[2], dept: a[3], site: a[4], label: a[5] || `${a[0]} - ${a[1]}` })) };
       store.set("dss2.profile", prof);
       if (res.data.cfg) setSettings({ rh: res.data.cfg.rh });

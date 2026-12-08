@@ -936,14 +936,30 @@
     await D.shareText(`🔓 لينك فتح تقرير (DSS حضور)\n${D.TYPES[types[ti - 1]].title} • ${site} • ${fmtDate(date)}\nللمشرف: ${s.name}\nدوس على اللينك والتقرير هيتفتح 3 ساعات (اللينك صالح يومين):\n${window.DSSSec.linkFor(tok)}`);
   }
   // لينك تفعيل موقّع: صالح 24 ساعة، وفيه اسم المشرف وقسمه ومواقعه وعماله
+  // بيانات المشرف اللي بتروح للموبايل: في لينك التفعيل، أو مع المزامنة لما المدير يحدّث السجل أو المواقع
+  function supData(s, r = reg()) {
+    const w = (r?.workers || []).filter((x) => supDepts(s).includes(x.dept)).map((x) => { const a = [x.code, x.name, x.job, x.dept, x.site]; if (x.label && x.label !== `${x.code} - ${x.name}`) a.push(x.label); return a; });
+    return { sid: s.supId, n: s.name, dp: s.dept, ...(supDepts(s).length > 1 ? { ds: supDepts(s) } : {}), st: s.sites, w: s.ohdaOnly ? [] : w, om: otMax(), ...(s.ohdaOnly ? { oo: 1 } : {}) };
+  }
+  // المواقع والعمال الجداد بيوصلوا لموبايلات المشرفين المتفعّلين لوحدهم مع المزامنة الجاية — من غير لينك تفعيل
+  async function pushProfiles(only) {
+    const on = new Set(srvSups().filter((x) => x.active).map((x) => x.sid));
+    const list = sups().filter((s) => on.has(s.supId) && (!only || s.supId === only));
+    if (!list.length) return;
+    const jwk = await getSignKey(); if (!jwk) return;
+    const now = Date.now(), toks = [];
+    for (const s of list) toks.push(await window.DSSSec.makeToken({ k: "prof", ...supData(s), iat: now }, jwk));
+    const res = await adminCall("sup_prof", { list: toks });
+    if (res.ok) toast(`📲 التحديث هيوصل لـ ${list.length} مشرف لوحده أول ما يفتحوا التطبيق — مش محتاج لينك تفعيل`);
+    else toast("التحديث متبعتش للمشرفين (النت؟). هيتبعت تاني لما تستورد أو تعدّل", true);
+  }
   async function makeActivationLink(s) {
     if (!(await verifyOwner("تأكيد إصدار لينك تفعيل"))) return;
     const r = reg();
     if (!r && !s.ohdaOnly && !confirm("لسه مستوردتش سجل العمال، فالمشرف مش هيلاقي أسامي عمال (هيقدر يضيف \"عامل جديد\" بس). تكمل؟")) return;
     const jwk = await getSignKey(); if (!jwk) return;
-    const w = (r?.workers || []).filter((x) => supDepts(s).includes(x.dept)).map((x) => { const a = [x.code, x.name, x.job, x.dept, x.site]; if (x.label && x.label !== `${x.code} - ${x.name}`) a.push(x.label); return a; });
     const now = Date.now();
-    const tok = await window.DSSSec.makeToken({ k: "act", sid: s.supId, n: s.name, dp: s.dept, ...(supDepts(s).length > 1 ? { ds: supDepts(s) } : {}), st: s.sites, w: s.ohdaOnly ? [] : w, om: otMax(), ...(s.ohdaOnly ? { oo: 1 } : {}), iat: now, exp: now + 24 * 3600e3, j: randId() }, jwk);
+    const tok = await window.DSSSec.makeToken({ k: "act", ...supData(s, r), iat: now, exp: now + 24 * 3600e3, j: randId() }, jwk);
     const list = sups(); const me = list.find((x) => x.supId === s.supId); me.lastLinkAt = now; D.store.set(SUPS_KEY, list);
     await D.shareText(`🔑 تفعيل تطبيق DSS حضور\nالمشرف: ${s.name} (${s.dept})\n${s.ohdaOnly ? "💰 العهدة بس" : "المواقع: " + s.sites.join("، ")}\nدوس على اللينك وهو هيفتح التطبيق ويفعّل حسابك (صالح 24 ساعة):\n${window.DSSSec.linkFor(tok)}\n\n📥 لو التطبيق مش متسطّب عندك (أندرويد)، نزّله الأول من هنا وبعدين دوس على اللينك اللي فوق:\n${window.DSSSec.APK}`);
   }
@@ -1045,8 +1061,10 @@
       list.push({ supId: "S" + pad(next), name, dept, depts, sites, ohdaOnly, secret: newSecret() });
     }
     D.store.set(SUPS_KEY, list); markDirty();
+    const wasEdit = editingSup;
     closeSupForm(); renderSetup();
-    toast(editingSup ? "اتعدّل ✅ ابعتله لينك تفعيل جديد" : "اتضاف ✅ دوس \"🔗 لينك التفعيل\" وابعتهوله");
+    if (wasEdit && srvSups().some((x) => x.sid === wasEdit.supId && x.active)) { toast("اتعدّل ✅"); pushProfiles(wasEdit.supId); }
+    else toast(wasEdit ? "اتعدّل ✅ ابعتله لينك تفعيل (لسه متفعّلش أونلاين)" : "اتضاف ✅ دوس \"🔗 لينك التفعيل\" وابعتهوله");
   });
   $("supList").addEventListener("click", async (e) => {
     const b = e.target.closest("[data-act]"); if (!b) return;
@@ -1126,6 +1144,7 @@
       if (fresh.size) setTimeout(() => toast(`🔗 ${linked} من ${fresh.size} عامل جديد اتربطوا بأكوادهم من السجل${fresh.size - linked ? ` • ${fresh.size - linked} لسه محتاجين كود` : ""}`), 3200);
       toast(`✅ ${r.workers.length} عامل شغال • ${r.periods.length} مدة`);
       renderSetup();
+      setTimeout(() => pushProfiles(), 6000);
     } catch (err) { console.error(err); toast(typeof err?.message === "string" && err.message.length > 10 ? err.message : "مقدرتش أقرا الملف ده", true); }
     finally { $("busy").hidden = true; }
   });
@@ -1226,6 +1245,6 @@
     },
     // للعهد (ohda.js)
     adminCall, verifyOwner, sessionOk, touch, sups, srvSups,
-    periodOf, importRegister, // للاختبار
+    periodOf, importRegister, pushProfiles, // للاختبار
   };
 })();
