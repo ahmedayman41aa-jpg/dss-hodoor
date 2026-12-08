@@ -178,7 +178,7 @@
     el.goAdmin.hidden = !!pf && !localStorage.getItem("dss2.admin.auth");
     el.homeWho.hidden = !pf;
     if (pf) el.homeWho.innerHTML = `👷 ${esc(pf.name)} • ${esc(pf.dept)}<small>${pf.sites.map(esc).join(" • ")}</small>`;
-    renderSync(); syncSoon(800);
+    renderSync(); syncSoon(800); checkAppUpdate();
     if (window.DSSOhda) window.DSSOhda.home();
     if (window.DSSMsgs) window.DSSMsgs.renderHome();
     if (window.DSSWk) window.DSSWk.home();
@@ -321,6 +321,23 @@
   setInterval(() => { if (pendingSync().length) syncNow(); }, 120000);
   document.addEventListener("visibilitychange", () => { if (!document.hidden) syncSoon(500); });
 
+  // تحديث التطبيق نفسه (أندرويد): لو فيه نسخة أحدث، شريط «حدّث دلوقتي» بينزّلها بدوسة — من غير واتساب ولا Drive
+  let updAt = 0;
+  // التطبيق بيفتح أي لينك برّه في متصفح الموبايل، وهو اللي بينزّل الملف ويسأل «تثبيت»
+  document.addEventListener("click", (e) => { const a = e.target.closest("#appUpdGo"); if (!a || !a.href) return; e.preventDefault(); location.href = a.href; });
+  async function checkAppUpdate() {
+    const C = window.Capacitor;
+    if (!C?.isNativePlatform?.() || C.getPlatform?.() !== "android" || Date.now() - updAt < 30 * 60e3) return;
+    updAt = Date.now();
+    try {
+      const cur = parseInt((await C.Plugins.App.getInfo()).build, 10) || 0;
+      const r = await fetch(`${window.DSSSec.SITE}/apk.json?t=${Date.now()}`, { cache: "no-store" });
+      if (!r.ok) return;
+      const v = await r.json();
+      el.appUpd.hidden = !(+v.code > cur);
+      if (+v.code > cur) { el.appUpdTxt.textContent = `🆕 نسخة جديدة ${v.name || ""}${v.notes ? " — " + v.notes : ""}`; el.appUpdGo.href = window.DSSSec.APK; }
+    } catch { updAt = 0; }
+  }
   // المدير حدّث المواقع أو العمال من لوحته: بيوصلوا هنا مع المزامنة (موقّعين بمفتاحه) من غير لينك تفعيل جديد
   async function applyProf(tok) {
     const o = await window.DSSSec.readToken(tok), p = getProfile();

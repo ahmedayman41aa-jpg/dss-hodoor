@@ -95,5 +95,5 @@
     } catch (e) { return { ok: false, error: "offline", offline: true }; }
     finally { clearTimeout(tm); }
   }
-  window.DSSSec = { SITE, API, api, APK: "https://drive.google.com/drive/folders/1vDOWUsA5HaJMcycVbSNimyNdfKZdHrG4", b64u, unb64u, unlockSigningKey, makeToken, readToken, peekToken, extractToken, linkFor, deriveBackupKey, encryptBackup, decryptBackup, packQR, unpackQR, normMaster };
+  window.DSSSec = { SITE, API, api, APK: SITE + "/DSS-Hodoor.apk", b64u, unb64u, unlockSigningKey, makeToken, readToken, peekToken, extractToken, linkFor, deriveBackupKey, encryptBackup, decryptBackup, packQR, unpackQR, normMaster };
 })();
