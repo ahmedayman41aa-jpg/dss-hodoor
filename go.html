@@ -45,7 +45,7 @@
       : `<h2>🔓 فتح تقرير مقفول</h2><div class="who">${esc(o.id.split("|")[1])}<small>تاريخ ${esc(o.id.split("|")[0].split("-").reverse().join("/"))}</small></div>`;
     if (expired) { box.innerHTML = what + `<p class="bad">⏰ اللينك ده انتهى (كان صالح لحد ${esc(expTxt)}). اطلب لينك جديد من المدير.</p>`; return; }
     const link = S.linkFor(S.extractToken(token).raw);
-    const intent = `intent://t/${S.extractToken(token).raw}#Intent;scheme=dsshodoor;package=com.dss.attendance;S.browser_fallback_url=${encodeURIComponent(location.origin + "/go.html?noapp=1" + location.hash)};end`;
+    const intent = `intent://t/${S.extractToken(token).raw}#Intent;scheme=dsshodoor;package=com.dss.attendance;S.browser_fallback_url=${encodeURIComponent(location.href.split(/[?#]/)[0] + "?noapp=1" + location.hash)};end`;
     const noapp = /noapp=1/.test(location.search);
     let html = what + `<p class="exp">صالح لحد: ${esc(expTxt)}</p>`;
     if (isAndroid) {
@@ -55,7 +55,7 @@
     } else {
       html += `<button class="btn btn-primary" id="copy">📋 انسخ اللينك</button>
         <ol class="steps"><li>افتح أيقونة <b>DSS حضور</b> اللي على الشاشة</li><li>دوس <b>${o.k === "unl" ? "عندي كود فتح من المدير" : "تفعيل التطبيق"}</b></li><li>دوس <b>📋 لصق</b> وبعدين <b>تأكيد</b></li></ol>
-        <a class="btn btn-ghost" href="/#t=${encodeURIComponent(S.extractToken(token).raw)}">🌐 أو كمّل على نسخة الويب هنا</a>`;
+        <a class="btn btn-ghost" href="./#t=${encodeURIComponent(S.extractToken(token).raw)}">🌐 أو كمّل على نسخة الويب هنا</a>`;
     }
     box.innerHTML = html;
     const cp = document.getElementById("copy");

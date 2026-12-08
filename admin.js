@@ -937,20 +937,23 @@
   }
   // لينك تفعيل موقّع: صالح 24 ساعة، وفيه اسم المشرف وقسمه ومواقعه وعماله
   // بيانات المشرف اللي بتروح للموبايل: في لينك التفعيل، أو مع المزامنة لما المدير يحدّث السجل أو المواقع
+  // النسخة 2.5 وأحدث بتستلم المواقع والعمال لوحدها
+  function verOk(v) { return !!v && parseFloat(v.app_ver || "0") >= 2.5; }
   function supData(s, r = reg()) {
     const w = (r?.workers || []).filter((x) => supDepts(s).includes(x.dept)).map((x) => { const a = [x.code, x.name, x.job, x.dept, x.site]; if (x.label && x.label !== `${x.code} - ${x.name}`) a.push(x.label); return a; });
     return { sid: s.supId, n: s.name, dp: s.dept, ...(supDepts(s).length > 1 ? { ds: supDepts(s) } : {}), st: s.sites, w: s.ohdaOnly ? [] : w, om: otMax(), ...(s.ohdaOnly ? { oo: 1 } : {}) };
   }
   // المواقع والعمال الجداد بيوصلوا لموبايلات المشرفين المتفعّلين لوحدهم مع المزامنة الجاية — من غير لينك تفعيل
   async function pushProfiles(only) {
-    const on = new Set(srvSups().filter((x) => x.active).map((x) => x.sid));
+    const act = srvSups().filter((x) => x.active), on = new Set(act.map((x) => x.sid));
     const list = sups().filter((s) => on.has(s.supId) && (!only || s.supId === only));
     if (!list.length) return;
+    const ready = list.filter((s) => verOk(act.find((x) => x.sid === s.supId))).length, old = list.length - ready;
     const jwk = await getSignKey(); if (!jwk) return;
     const now = Date.now(), toks = [];
     for (const s of list) toks.push(await window.DSSSec.makeToken({ k: "prof", ...supData(s), iat: now }, jwk));
     const res = await adminCall("sup_prof", { list: toks });
-    if (res.ok) toast(`📲 التحديث هيوصل لـ ${list.length} مشرف لوحده أول ما يفتحوا التطبيق — مش محتاج لينك تفعيل`);
+    if (res.ok) toast(ready ? `📲 التحديث هيوصل لـ ${ready} مشرف لوحده أول ما يفتحوا التطبيق${old ? ` • ${old} لسه على نسخة قديمة: محتاجين يسطّبوا 2.5 مرة واحدة` : ""}` : `📲 اتحفظ — هيوصل للمشرفين أول ما يسطّبوا 2.5 (${old} لسه على نسخة قديمة)`);
     else toast("التحديث متبعتش للمشرفين (النت؟). هيتبعت تاني لما تستورد أو تعدّل", true);
   }
   async function makeActivationLink(s) {
@@ -976,13 +979,13 @@
       : `لسه مستوردتش سجل العمال.`;
     const list = sups();
     $("supCount").textContent = list.length;
-    { const ss = srvSups().filter((x) => x.active), up = ss.filter((x) => x.app_ver).length; $("verInfo").textContent = ss.length ? `📲 حدّثوا لـ 2.4: ${up} من ${ss.length} مشرف${up < ss.length ? " — اللي لسه قديم مكتوب جنب اسمه ⚠" : " ✅"}` : ""; }
+    { const ss = srvSups().filter((x) => x.active), up = ss.filter((x) => verOk(x)).length; $("verInfo").textContent = ss.length ? `📲 حدّثوا لـ 2.5: ${up} من ${ss.length} مشرف${up < ss.length ? " — اللي لسه قديم مكتوب جنب اسمه ⚠" : " ✅"}` : ""; }
     $("supList").innerHTML = list.map((s) => {
       const n = (r?.workers || []).filter((w) => supDepts(s).includes(w.dept)).length;
       return `<div class="sup" data-id="${esc(s.supId)}">
         <div class="sup-h"><b>${esc(s.name)}</b><span class="sup-id">${esc(s.supId)}</span></div>
         <small>${s.ohdaOnly ? "💰 عهدة بس (من غير حضور)" : `${esc(s.dept)} • ${s.sites.map(esc).join(" • ")} • ${n} عامل في القسم`}</small>
-        ${(() => { const v = srvSups().find((x) => x.sid === s.supId); return `<small class="srv-st">${v && v.active ? (v.app_ver ? `<b class="ok-t">✅ محدّث ${esc(v.app_ver)}</b> • ` : `<b class="warn-t">⚠ لسه على نسخة قديمة</b> • `) : ""}${!v ? "⚪ لسه متفعّلش أونلاين" : !v.active ? "⛔ موقوف من السيرفر" : `🟢 متربط بالسيرفر${v.last_seen ? ` • آخر ظهور ${fmtAt(Date.parse(v.last_seen))}` : ""}${(() => { const od = D.store.get("dss2.admin.odev", []).filter((e) => e.sid === s.supId); return od.length ? ` • <b class="dedv">⚠ موبايل تاني حاول يبعت ${od.length} مرة (آخرها ${fmtAt(Date.parse(od[od.length - 1].at))})</b>` : (v.devices_seen || []).length > 1 && v.activated_at ? ` • 📱 اتفعّل على موبايل جديد ${fmtAt(Date.parse(v.activated_at))}` : ""; })()}`}</small>`; })()}
+        ${(() => { const v = srvSups().find((x) => x.sid === s.supId); return `<small class="srv-st">${v && v.active ? (verOk(v) ? `<b class="ok-t">✅ محدّث ${esc(v.app_ver)}</b> • ` : `<b class="warn-t">⚠ لسه على نسخة قديمة${v.app_ver ? " " + esc(v.app_ver) : ""}</b> • `) : ""}${!v ? "⚪ لسه متفعّلش أونلاين" : !v.active ? "⛔ موقوف من السيرفر" : `🟢 متربط بالسيرفر${v.last_seen ? ` • آخر ظهور ${fmtAt(Date.parse(v.last_seen))}` : ""}${(() => { const od = D.store.get("dss2.admin.odev", []).filter((e) => e.sid === s.supId); return od.length ? ` • <b class="dedv">⚠ موبايل تاني حاول يبعت ${od.length} مرة (آخرها ${fmtAt(Date.parse(od[od.length - 1].at))})</b>` : (v.devices_seen || []).length > 1 && v.activated_at ? ` • 📱 اتفعّل على موبايل جديد ${fmtAt(Date.parse(v.activated_at))}` : ""; })()}`}</small>`; })()}
         <div class="sup-actions">
           <button type="button" class="btn btn-primary" data-act="file">🔗 لينك التفعيل</button>
           <button type="button" class="btn btn-ghost" data-act="unlock">🔓 لينك فتح</button>
@@ -1008,7 +1011,7 @@
     const jwk = await getSignKey(); if (!jwk) return;
     const now = Date.now();
     const tok = await window.DSSSec.makeToken({ k: "own", n, iat: now, exp: now + 24 * 3600e3, j: randId() }, jwk);
-    await D.shareText(`👔 لوحة صاحب الشركة (DSS حضور)\n${n}\nعلى الآيفون (بالترتيب ده):\n1) افتح https://dss-hodoor.netlify.app من Safari ← زرار المشاركة ⬆ ← "إضافة إلى الشاشة الرئيسية"\n2) افتح التطبيق من الأيقونة اللي اتعملت ← "تفعيل التطبيق"\n3) انسخ اللينك ده والصقه ← تأكيد (صالح 24 ساعة):\n${window.DSSSec.linkFor(tok)}\n4) دوس "🔔 فعّل الإشعارات"`);
+    await D.shareText(`👔 لوحة صاحب الشركة (DSS حضور)\n${n}\nعلى الآيفون (بالترتيب ده):\n1) افتح ${window.DSSSec.SITE}/ من Safari ← زرار المشاركة ⬆ ← "إضافة إلى الشاشة الرئيسية"\n2) افتح التطبيق من الأيقونة اللي اتعملت ← "تفعيل التطبيق"\n3) انسخ اللينك ده والصقه ← تأكيد (صالح 24 ساعة):\n${window.DSSSec.linkFor(tok)}\n4) دوس "🔔 فعّل الإشعارات"`);
   });
   $("ownOff").addEventListener("click", async () => {
     if (!confirm("قفل موبايل صاحب الشركة؟ (هيحتاج لينك جديد)") || !(await verifyOwner("قفل موبايل صاحب الشركة"))) return;

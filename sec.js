@@ -3,7 +3,7 @@
    - المفتاح الخاص متشفّر بمفتاح المدير: بيتفتح على موبايل المدير بس، وهو بس اللي يقدر "يوقّع". */
 (() => {
   "use strict";
-  const SITE = "https://dss-hodoor.netlify.app";
+  const SITE = "https://ahmedayman41aa-jpg.github.io/dss-hodoor"; // كان Netlify ووقف (رصيد الحساب خلص 12/2026)
   const PUB = {"kty": "EC", "crv": "P-256", "x": "BEdYm-NSM1Dd0Q5r2zVlvxm4OosuW9pRR2eXmdux35c", "y": "KKdX7TfrY4SFO9GLd9-XIkZICxzq973cIh1pzleUH3I"};
   const ENC = {"salt": "DSS-SIGN-KEY-v1", "iter": 150000, "iv": "SNFZk8sshIR3s1B4", "ct": "QusKQezNz00w3jR7NT686rg127D2ZkzaYu2bJun32M4RkSvALoz8hGH5t6kIl6444FPvb2TefdsnawAMum51lEqUByPH6BDBu38noPX79yisdMCto07kn-IFZx0Shf0kRENvJyBvdZKfAxgA449QNTvib_Cbctk9Tds273XLesN4OYiRAzS4PLdD2Ctqdi2_Rb8i1qbyrWtacQ"};
   const te = new TextEncoder(), td = new TextDecoder();

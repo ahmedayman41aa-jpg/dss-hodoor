@@ -235,7 +235,7 @@
     syncing = true; renderSync();
     try {
       const snap = list.map((r) => ({ rid: reportId(r), upd: r.updatedAt, sent: (r.sentAt || 0) > (r.sentSynced || 0), sentAt: r.sentAt }));
-      const res = await window.DSSSec.api("sync", { sid: p.supId, secret: p.srv.secret, dev: deviceId(), profAt: p.profAt || 0, ...extra,
+      const res = await window.DSSSec.api("sync", { sid: p.supId, secret: p.srv.secret, dev: deviceId(), v: "2.5", profAt: p.profAt || 0, ...extra,
         reports: list.map((r, i) => ({ rid: snap[i].rid, date: r.date, project: r.project, dept: r.dept, type: typeOf(r), sent: snap[i].sent, data: r })) });
       if (!res.ok) {
         if (res.status === 403) { p.srv.blocked = res.error; store.set("dss2.profile", p); toast(SRV_ERR[res.error] || "⛔ السيرفر رفض الموبايل ده", true); }
