@@ -235,7 +235,7 @@
     syncing = true; renderSync();
     try {
       const snap = list.map((r) => ({ rid: reportId(r), upd: r.updatedAt, sent: (r.sentAt || 0) > (r.sentSynced || 0), sentAt: r.sentAt }));
-      const res = await window.DSSSec.api("sync", { sid: p.supId, secret: p.srv.secret, dev: deviceId(), v: "2.5", profAt: p.profAt || 0, ...extra,
+      const res = await window.DSSSec.api("sync", { sid: p.supId, secret: p.srv.secret, dev: deviceId(), v: "2.6", profAt: p.profAt || 0, ...extra,
         reports: list.map((r, i) => ({ rid: snap[i].rid, date: r.date, project: r.project, dept: r.dept, type: typeOf(r), sent: snap[i].sent, data: r })) });
       if (!res.ok) {
         if (res.status === 403) { p.srv.blocked = res.error; store.set("dss2.profile", p); toast(SRV_ERR[res.error] || "⛔ السيرفر رفض الموبايل ده", true); }
@@ -248,6 +248,14 @@
         if (o.first_sent_at) r.srvSentAt = Date.parse(o.first_sent_at);
       }
       for (const o of res.data.rejected || []) { const r = reports[o.rid]; if (r && o.why !== "deleted") r.srvLocked = o.why; }
+      // الإدارة فتحت تقرير من البرنامج («فتح اليوم»): بيتفتح هنا لوحده من غير لينك
+      let opened = 0; const umap = store.get("dss2.unlocks", {});
+      for (const u of res.data.unlocks || []) {
+        const r = reports[u.rid]; if (!r || (r.unlockUntil || 0) >= u.until) continue;
+        r.unlockUntil = u.until; r.unlockedAt = nowEff(); umap[u.rid] = u.until; opened++;
+        if (r.srvLocked) { delete r.srvLocked; r.syncedUpd = 0; }
+      }
+      if (opened) { store.set("dss2.unlocks", umap); toast(`🔓 الإدارة فتحتلك ${opened} تقرير — اتبعت تاني لوحده، ولو عايز تعدّل فيه عدّل وابعت`); syncSoon(800); }
       // تقارير المدير مسحها: بتتمسح من هنا كمان (إلا لو اتعدّلت بعد المسح)
       let gone = 0;
       for (const d of res.data.deleted || []) { const r = reports[d.rid]; if (r && (r.updatedAt || 0) < d.at) { delete reports[d.rid]; gone++; } }
@@ -270,6 +278,7 @@
       if (pendingSync().length && (res.data.ok || []).length) syncSoon(500);
     } finally { syncing = false; renderSync(); }
   }
+  const REJ_WHY = { locked: "اتقفل — اطلب فتح من الإدارة", not_allowed: "الموقع أو القسم مش ضمن مواقعك — كلّم الإدارة", future: "تاريخه لقدّام — صلّح التاريخ", bad: "بياناته ناقصة — افتحه وكمّله" };
   function renderSync() {
     const p = getProfile();
     if (!el.syncLine) return;
@@ -280,7 +289,11 @@
     el.syncLine.className = "sync-line " + (p.srv.blocked ? "bad" : n ? "wait" : "ok");
     el.syncLine.textContent = p.srv.blocked ? SRV_ERR[p.srv.blocked] || "⛔ الموبايل ده اتقفل من السيرفر"
       : syncing ? "⏳ بيبعت للإدارة…" : n ? `⏳ ${n} تقرير مستني نت علشان يوصل للإدارة` : "✅ كل التقارير وصلت للإدارة";
-    if (rej && !p.srv.blocked) el.syncLine.textContent += ` • ⚠ ${rej} تقرير السيرفر رفضه (مقفول)`;
+    if (rej && !p.srv.blocked) {
+      const R = Object.values(reports).filter((r) => r.srvLocked).sort((a, b) => (a.date < b.date ? -1 : 1));
+      el.syncLine.className = "sync-line bad";
+      el.syncLine.textContent += " • " + R.slice(0, 3).map((r) => `⚠ تقرير ${fmtDate(r.date)} (${r.project}) ${REJ_WHY[r.srvLocked] || "السيرفر رفضه"}`).join(" • ") + (R.length > 3 ? ` • و${R.length - 3} كمان` : "");
+    }
   }
   /* ---------- تذكير يومي للمشرف: لو لسه منزلش الحضور الساعة 9 (بيشتغل من غير نت) ---------- */
   async function scheduleReminders() {
@@ -724,7 +737,7 @@
       return head + `
         <button type="button" class="h-item" data-id="${esc(reportId(r))}">
           <div class="h-date"><b>${r.date.slice(8)}</b><small>${dayNameOf(r.date)}</small></div>
-          <div class="h-main"><b>${esc(r.project)}</b><small><span class="t-badge t-${typeOf(r)}">${TYPES[typeOf(r)].tab}</span> ${esc(r.dept)}${isLocked(r) ? " • 🔒" : ""}${getProfile()?.srv && !isLegacy(r) ? (r.srvLocked ? " • ⚠ مرفوض" : (r.syncedUpd || 0) >= (r.updatedAt || 0) ? " • ✅" : " • ⏳") : ""}</small>
+          <div class="h-main"><b>${esc(r.project)}</b><small><span class="t-badge t-${typeOf(r)}">${TYPES[typeOf(r)].tab}</span> ${esc(r.dept)}${isLocked(r) ? " • 🔒" : ""}${getProfile()?.srv && !isLegacy(r) ? (r.srvLocked ? ` • ⚠ ${REJ_WHY[r.srvLocked] || "مرفوض"}` : (r.syncedUpd || 0) >= (r.updatedAt || 0) ? " • ✅" : " • ⏳") : ""}</small>
             ${isLegacy(r) ? `<div class="h-legacy">قديم • للعرض بس</div>` : r.sentAt ? `<div class="h-sent">✓ اتبعت</div>` : ""}</div>
           <div class="h-count">${r.people.length}<small>حاضر</small></div>
         </button>`;
