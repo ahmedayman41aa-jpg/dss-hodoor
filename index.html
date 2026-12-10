@@ -84,7 +84,7 @@
       <small>لو فاتح اللينك من جوه الواتساب: دوس على النقط ⋯ واختار <b>"فتح في Safari"</b> الأول.</small>
     </div>
     <button type="button" class="install-btn" id="androidInstall" hidden>📲 تثبيت التطبيق على الموبايل</button>
-    <p class="home-foot">يعمل بدون إنترنت • البيانات محفوظة على الجهاز<br><button type="button" class="admin-link" id="reactivate" hidden>🔄 تحديث التفعيل</button><button type="button" class="admin-link" id="logoutSup" hidden>🚪 خروج من حساب المشرف</button><button type="button" class="admin-link" id="goAdmin">🔒 لوحة المدير</button></p>
+    <p class="home-foot">يعمل بدون إنترنت • البيانات محفوظة على الجهاز <span id="liveVer"></span><br><button type="button" class="admin-link" id="reactivate" hidden>🔄 تحديث التفعيل</button><button type="button" class="admin-link" id="logoutSup" hidden>🚪 خروج من حساب المشرف</button><button type="button" class="admin-link" id="goAdmin">🔒 لوحة المدير</button></p>
     <input type="file" id="actFile" accept=".json,application/json" hidden>
   </section>
 
@@ -466,6 +466,7 @@
 
   <div id="reportHost" class="report-host" aria-hidden="true"></div>
 
+  <script src="live.js"></script>
   <script src="vendor/html2canvas.min.js" defer></script>
   <script src="vendor/qrcode.js" defer></script>
   <script src="vendor/jsQR.js" defer></script>

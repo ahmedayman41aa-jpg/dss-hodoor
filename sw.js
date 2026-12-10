@@ -2,7 +2,7 @@
    لما تعدّل أي ملف، غيّر رقم الإصدار ده علشان الأجهزة تاخد التحديث. */
 const VERSION = "dss-v39";
 const ASSETS = [
-  "./", "./index.html", "./styles.css", "./app.js", "./admin.js", "./ohda.js", "./msgs.js", "./wk.js", "./bus.js", "./owner.js", "./sec.js", "./go.html", "./manifest.webmanifest",
+  "./", "./index.html", "./styles.css", "./app.js", "./admin.js", "./ohda.js", "./msgs.js", "./wk.js", "./bus.js", "./live.js", "./owner.js", "./sec.js", "./go.html", "./manifest.webmanifest",
   "./vendor/html2canvas.min.js", "./vendor/xlsx.mini.min.js", "./vendor/qrcode.js", "./vendor/jsQR.js",
   "./icons/logo.png", "./icons/icon-192.png", "./icons/icon-512.png",
   "./icons/maskable-192.png", "./icons/maskable-512.png", "./icons/apple-touch-icon.png",
