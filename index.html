@@ -56,6 +56,10 @@
         <span class="ic">👔</span>
         <span><b>لوحة صاحب الشركة</b><small>الحضور • العهد • التمويل</small></span>
       </button>
+      <button type="button" class="home-btn small" id="goBus" hidden>
+        <span class="ic">🚌</span>
+        <span><b>الأتوبيس</b><small>رحلات الذهاب والعودة لكل موقع</small></span>
+      </button>
       <button type="button" class="home-btn small" id="goWk" hidden>
         <span class="ic">👷</span>
         <span><b>عمالي في المدة</b><small>أيام كل عامل يوم بيوم</small></span>
@@ -219,6 +223,7 @@
 
   <!-- ===== عمالي في المدة (المشرف) ===== -->
   <section class="screen" id="scr-mywk" hidden><div class="container" id="wkBody"></div></section>
+  <section class="screen" id="scr-bus" hidden><div class="container" id="busBody"></div></section>
 
   <!-- ===== رسايل الإدارة (المشرف) ===== -->
   <section class="screen" id="scr-msgs" hidden><div class="container" id="msgsBody"></div></section>
@@ -471,6 +476,7 @@
   <script src="ohda.js" defer></script>
   <script src="msgs.js" defer></script>
   <script src="wk.js" defer></script>
+  <script src="bus.js" defer></script>
   <script src="owner.js" defer></script>
 </body>
 </html>

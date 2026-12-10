@@ -455,3 +455,15 @@ select:disabled { opacity: 1; background-image: none; color: var(--brand); backg
 .app-upd{max-width:520px;margin:10px auto 0;padding:12px;border-radius:14px;background:#fff7e0;color:#5a4300;text-align:center;box-shadow:0 2px 10px rgba(0,0,0,.15)}
 .app-upd b{display:block;font-size:16px}.app-upd small{display:block;margin:4px 0 8px;font-weight:700;opacity:.8}
 .app-upd .btn{display:inline-block;background:#1f6f43;color:#fff;border-radius:12px;padding:10px 22px;font-weight:800;text-decoration:none}
+
+/* 🚌 الأتوبيس (2.7) */
+.bus-day { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+.bus-site { display: grid; gap: 10px; }
+.bus-name { font-size: 18px; }
+.bus-row { display: flex; align-items: center; justify-content: space-between; font-weight: 700; font-size: 17px; }
+.bus-step { display: flex; align-items: center; gap: 14px; }
+.bus-step b { min-width: 28px; text-align: center; font-size: 22px; }
+.bus-step .btn { min-width: 52px; min-height: 46px; font-size: 22px; padding: 0; }
+.bus-note { width: 100%; }
+.bus-st { opacity: .8; }
+.bus-t tr[data-day] { cursor: pointer; }

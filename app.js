@@ -16,6 +16,7 @@
     ot:    { tab: "🌙 السهرة",       title: "كشف السهرة",        late: null,     lock: [1, 8] },
     day:   { tab: "☀ وردية الصبح",  title: "كشف وردية الصبح",   late: [9, 30],  lock: [1, 0] },
     night: { tab: "🌙 وردية الليل", title: "كشف وردية الليل",   late: [21, 30], lock: [1, 12] },
+    bus:   { tab: "🚌 الأتوبيس",    title: "رحلات الأتوبيس",    late: null,     lock: [1, 12] },   // 2.7: مسؤول الأتوبيس بس (bus.js)
   };
   const typesFor = (dept) => (dept === MAINT ? ["day", "night"] : ["att", "ot"]);
   const STAFF = [
@@ -59,7 +60,7 @@
   const norm = (s) => String(s || "").replace(/\s+/g, " ").trim();
   const typeOf = (r) => r.type || (r.dept === MAINT ? "day" : "att");
   // تقرير الحضور/وردية الصبح بيفضل بنفس الـ id القديم، والسهرة ووردية الليل ليهم لاحقة
-  const reportId = (r) => `${r.date}|${r.project}|${r.dept}` + (["ot", "night"].includes(typeOf(r)) ? "|" + typeOf(r) : "");
+  const reportId = (r) => typeOf(r) === "bus" ? `${r.date}|${r.project}|bus` : `${r.date}|${r.project}|${r.dept}` + (["ot", "night"].includes(typeOf(r)) ? "|" + typeOf(r) : "");
   const atTime = (iso, [dd, hh, mm = 0]) => { const d = parseISO(iso); d.setDate(d.getDate() + dd); d.setHours(hh, mm, 0, 0); return d.getTime(); };
   const lockTime = (r) => atTime(r.date, TYPES[typeOf(r)].lock);
   const isLate = (r) => { const l = TYPES[typeOf(r)].late; return !!(l && r.firstSentAt && r.firstSentAt > atTime(r.date, [0, ...l])); };
@@ -123,7 +124,7 @@
   }
 
   /* ---------- التنقل بين الشاشات ---------- */
-  const SCREENS = ["home", "edit", "history", "view", "admin", "setup", "ohda", "aohda", "msgs", "amsgs", "mywk", "own"];
+  const SCREENS = ["home", "edit", "history", "view", "admin", "setup", "ohda", "aohda", "msgs", "amsgs", "mywk", "own", "bus"];
   let navDepth = 0;
   function go(hash, replace = false) {
     if (location.hash === hash) { route(); return; }
@@ -143,6 +144,7 @@
     if (window.DSSOhda && window.DSSOhda.route(h)) return;
     if (window.DSSMsgs && window.DSSMsgs.route(h)) return;
     if (window.DSSWk && window.DSSWk.route(h)) return;
+    if (window.DSSBus && window.DSSBus.route(h)) return;
     if (window.DSSOwner && window.DSSOwner.route(h)) return;
     if (h === "new" && getProfile()?.ohdaOnly) { go("#home", true); return; }
     if (h === "new") openEditor(null);
@@ -182,6 +184,7 @@
     if (window.DSSOhda) window.DSSOhda.home();
     if (window.DSSMsgs) window.DSSMsgs.renderHome();
     if (window.DSSWk) window.DSSWk.home();
+    if (window.DSSBus) window.DSSBus.home();
     if (window.DSSOwner && window.DSSOwner.home()) el.activateCard.hidden = true; // موبايل صاحب الشركة
     const ls = getSettings().lastDataSent;
     el.sendDataSub.textContent = ls ? `آخر إرسال: ${fmtDate(new Date(ls).toISOString().slice(0, 10))}` : "ابعت ملف تقاريرك على الواتساب";
@@ -235,7 +238,7 @@
     syncing = true; renderSync();
     try {
       const snap = list.map((r) => ({ rid: reportId(r), upd: r.updatedAt, sent: (r.sentAt || 0) > (r.sentSynced || 0), sentAt: r.sentAt }));
-      const res = await window.DSSSec.api("sync", { sid: p.supId, secret: p.srv.secret, dev: deviceId(), v: "2.6", profAt: p.profAt || 0, ...extra,
+      const res = await window.DSSSec.api("sync", { sid: p.supId, secret: p.srv.secret, dev: deviceId(), v: "2.7", profAt: p.profAt || 0, ...extra,
         reports: list.map((r, i) => ({ rid: snap[i].rid, date: r.date, project: r.project, dept: r.dept, type: typeOf(r), sent: snap[i].sent, data: r })) });
       if (!res.ok) {
         if (res.status === 403) { p.srv.blocked = res.error; store.set("dss2.profile", p); toast(SRV_ERR[res.error] || "⛔ السيرفر رفض الموبايل ده", true); }
@@ -263,6 +266,7 @@
       if (res.data.cfg) { const st = getSettings(); if (st.rh !== res.data.cfg.rh) setSettings({ rh: res.data.cfg.rh }); }
       if (res.data.prof) await applyProf(res.data.prof);
       if (window.DSSMsgs) { window.DSSMsgs.syncDone(extra); window.DSSMsgs.onSync(res.data.msgs); }
+      if (typeof res.data.bus === "boolean" && !!p.bus !== res.data.bus) { const q = getProfile(); q.bus = res.data.bus; store.set("dss2.profile", q); if (window.DSSBus) window.DSSBus.home(); if (res.data.bus) toast("🚌 الإدارة خلّتك مسؤول الأتوبيس — سجّل رحلاته من زرار «الأتوبيس»"); }
       if (typeof res.data.strict === "boolean" && !!p.strict !== res.data.strict) { const q = getProfile(); q.strict = res.data.strict; store.set("dss2.profile", q); if (res.data.strict) toast("📸📍 المدير شغّل: الصورة والموقع بقوا إجباري مع كل تقرير حضور"); }
       // صور العمال للتقارير اللي وصلت (لو المشرف ملتزم بصورة + موقع، أو صوّر من نفسه)
       for (const o of res.data.ok || []) {
@@ -276,7 +280,7 @@
       scheduleReminders();
       saveReports();
       if (pendingSync().length && (res.data.ok || []).length) syncSoon(500);
-    } finally { syncing = false; renderSync(); }
+    } finally { syncing = false; renderSync(); if (window.DSSBus) window.DSSBus.refresh(); }
   }
   const REJ_WHY = { locked: "اتقفل — اطلب فتح من الإدارة", not_allowed: "الموقع أو القسم مش ضمن مواقعك — كلّم الإدارة", future: "تاريخه لقدّام — صلّح التاريخ", bad: "بياناته ناقصة — افتحه وكمّله" };
   function renderSync() {
@@ -717,7 +721,7 @@
   /* ---------- الأيام السابقة ---------- */
   function openHistory() {
     show("history", "الأيام السابقة");
-    const all = Object.values(reports);
+    const all = Object.values(reports).filter((r) => typeOf(r) !== "bus");
     const fp = el.fProject.value, fd = el.fDept.value;
     const projects = [...new Set([...(getProfile()?.sites || []), ...all.map((r) => r.project)])];
     const depts = [...new Set(all.map((r) => r.dept))];
@@ -728,7 +732,7 @@
   function renderHistory() {
     const fp = el.fProject.value, fd = el.fDept.value;
     const list = Object.values(reports)
-      .filter((r) => (!fp || r.project === fp) && (!fd || r.dept === fd))
+      .filter((r) => typeOf(r) !== "bus" && (!fp || r.project === fp) && (!fd || r.dept === fd))
       .sort((a, b) => b.date.localeCompare(a.date) || a.project.localeCompare(b.project, "ar") || a.dept.localeCompare(b.dept, "ar"));
     let month = "";
     el.historyList.innerHTML = list.map((r) => {
@@ -1084,7 +1088,7 @@
   // أدوات مشتركة مع لوحة المدير (admin.js)
   window.DSS = { store, toast, go, show, syncSoon, getProfile, esc, dash, norm, fmtDate, dayNameOf, todayISO, parseISO, monthOf, reportId,
     shareFile, saveFile, shareText, showReport, deviceId, nowEff, DEPTS, DEFAULT_PROJECTS, isLegacy, TYPES, MAINT, typeOf, typesFor, isLate, unlockCode,
-    get reports() { return reports; }, getSettings };
+    get reports() { return reports; }, getSettings, saveReports, isLocked };
 
   /* ---------- البداية ---------- */
   if ("serviceWorker" in navigator && location.protocol !== "file:" && !isNative) {

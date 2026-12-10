@@ -990,6 +990,7 @@
           <button type="button" class="btn btn-primary" data-act="file">🔗 لينك التفعيل</button>
           <button type="button" class="btn btn-ghost" data-act="unlock">🔓 لينك فتح</button>
           <button type="button" class="btn ${srvSups().find((x) => x.sid === s.supId)?.strict ? "btn-primary" : "btn-ghost"}" data-act="strict" title="صورة + موقع إجباري">📸📍</button>
+          <button type="button" class="btn ${srvSups().find((x) => x.sid === s.supId)?.bus ? "btn-primary" : "btn-ghost"}" data-act="bus" title="مسؤول الأتوبيس: يسجل رحلاته">🚌</button>
           <button type="button" class="btn btn-ghost" data-act="edit">✏</button>
           <button type="button" class="btn btn-danger-ghost" data-act="deact" title="إيقاف من السيرفر">⛔</button>
           <button type="button" class="btn btn-danger-ghost" data-act="del">🗑</button>
@@ -1082,6 +1083,15 @@
       const res = await adminCall("sup_strict", { sid: s.supId, on });
       if (!res.ok) { toast(res.error === "offline" ? "محتاج نت" : "مقدرتش: " + res.error, true); return; }
       v.strict = on; D.store.set(SRV_SUPS, ss); renderSetup(); toast(on ? `📸📍 اتشغّل لـ ${s.name} — هيوصله مع أول اتصال بالنت` : "اتوقف");
+    }
+    else if (b.dataset.act === "bus") {
+      const ss = srvSups(), v = ss.find((x) => x.sid === s.supId);
+      if (!v) { toast("المشرف لازم يتفعّل أونلاين الأول", true); return; }
+      const on = !v.bus;
+      if (!confirm(on ? `${s.name} يبقى مسؤول الأتوبيس؟\nهيظهرله زرار «🚌 الأتوبيس» يسجل فيه رحلات الذهاب والعودة لكل موقع كل يوم، وبتوصل البرنامج لوحدها.` : `إلغاء «مسؤول الأتوبيس» من ${s.name}؟`)) return;
+      const res = await adminCall("sup_bus", { sid: s.supId, on });
+      if (!res.ok) { toast(res.error === "offline" ? "محتاج نت" : "مقدرتش: " + res.error, true); return; }
+      v.bus = on; D.store.set(SRV_SUPS, ss); renderSetup(); toast(on ? `🚌 ${s.name} بقى مسؤول الأتوبيس — هيوصله مع أول اتصال بالنت` : "اتلغى");
     }
     else if (b.dataset.act === "deact") {
       if (!confirm(`إيقاف ${s.name} من السيرفر؟\nموبايله هيتمنع يبعت أي تقارير لحد ما تبعتله لينك تفعيل جديد.`)) return;
