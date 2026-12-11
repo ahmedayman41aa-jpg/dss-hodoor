@@ -236,6 +236,24 @@
 
   /* نموذج الحركة */
   let editing = null, formPhoto = null;
+  // أصناف مشتريات العهدة: «توريدات» و«مشتريات ومهمات» بس — المحاسب بيراجعها وتدخل مخزن الموقع
+  const STOCK_CATS = ["توريدات", "مشتريات ومهمات"];
+  const lineRow = (l = {}) => `<div class="ohl"><input type="text" data-k="item" placeholder="الصنف" value="${esc(l.item || "")}"><input type="text" data-k="qty" inputmode="decimal" placeholder="الكمية" value="${l.qty ?? ""}"><input type="text" data-k="unit" placeholder="الوحدة" value="${esc(l.unit || "")}"><button type="button" class="x" data-del>×</button></div>`;
+  function showLines(lines) {
+    const w = $("ohFLinesW"); if (!w) return;
+    const on = editing?.kind === "out" && STOCK_CATS.includes($("ohFItem").value);
+    w.hidden = !on;
+    if (lines) $("ohFLines").innerHTML = lines.map(lineRow).join("");
+    if (on && !$("ohFLines").children.length) $("ohFLines").innerHTML = lineRow();
+  }
+  function readLines() {
+    if (!$("ohFLinesW") || $("ohFLinesW").hidden) return null;
+    return [...$("ohFLines").querySelectorAll(".ohl")].map((d) => { const g = (k) => d.querySelector(`[data-k="${k}"]`).value.trim();
+      return { item: D.norm(g("item")), qty: parseFloat(g("qty").replace(/[٠-٩]/g, (x) => "٠١٢٣٤٥٦٧٨٩".indexOf(x)).replace(/,/g, "")) || 0, unit: D.norm(g("unit")) }; })
+      .filter((l) => l.item || l.qty);
+  }
+  $("ohFLineAdd")?.addEventListener("click", () => { $("ohFLines").insertAdjacentHTML("beforeend", lineRow()); $("ohFLines").lastElementChild.querySelector("input").focus(); });
+  $("ohFLines")?.addEventListener("click", (e) => { if (e.target.closest("[data-del]")) e.target.closest(".ohl").remove(); });
   const opts = (list, v, ph) => (ph ? `<option value="">${ph}</option>` : "") + [...list, ...(v && !list.includes(v) ? [v] : [])].map((x) => `<option ${x === v ? "selected" : ""}>${esc(x)}</option>`).join("");
   async function openForm(kind, m) {
     editing = { kind, id: m ? m.id : null };
@@ -249,6 +267,7 @@
     $("ohFSite").innerHTML = opts(SITES, m?.site || (p?.sites?.length === 1 ? p.sites[0] : ""), "— الموقع —");
     $("ohFItem").innerHTML = opts(ITEMS, m?.item, "— البند —");
     fillWorker(m);
+    showLines(m?.lines || []);
     $("ohFAcct").innerHTML = opts(ACCTS, m?.acct, "— مش لحساب حد —");
     $("ohFNoteL").textContent = out ? "البيان (اتصرف في إيه بالظبط)" : "من مين / ملاحظة";
     $("ohFNote").placeholder = out ? "مثلاً: فاتورة 2 هيلتي + 1 بلور" : "مثلاً: من أ/ أحمد";
@@ -273,6 +292,7 @@
     $("ohFWorker").innerHTML = `<option value="">— اختار العامل —</option>` + ws.map((w) => `<option value="${esc(w.code)}" ${w.code === cur ? "selected" : ""}>${esc(w.name)} (${esc(w.code)})</option>`).join("");
   }
   $("ohFItem").addEventListener("change", () => {
+    showLines();
     if (!$("ohFWorker")) return;
     fillWorker(null);
     if ($("ohFItem").value === "سلف" && !$("ohFNote").value) $("ohFNote").value = "سلفة";
@@ -314,6 +334,11 @@
     if (k === "out" && !m.site) { toast("اختار الموقع", true); return; }
     if (k === "out" && !m.item) { toast("اختار البند", true); return; }
     if (k === "out" && !m.note) { toast("اكتب البيان: اتصرف في إيه", true); $("ohFNote").focus(); return; }
+    if (k === "out") {
+      const ls = readLines();
+      if (ls && ls.some((l) => !l.item || !(l.qty > 0))) { toast("كل صنف محتاج اسمه وكميته", true); return; }
+      m.lines = ls || [];
+    }
     const x = st();
     x.pend[m.id] = m;
     if (formPhoto) { await putPh("O:" + m.id, formPhoto); if (!x.photoPend.includes(m.id)) x.photoPend.push(m.id); m.hasPhoto = true; }

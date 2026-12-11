@@ -5,7 +5,7 @@
    - التغييرات اللي محتاجة صلاحية جديدة من الموبايل بس هي اللي محتاجة ملف التطبيق (شريط «حدّث دلوقتي») */
 (() => {
   "use strict";
-  const WEB = 3;   // رقم نسخة الشاشات دي — بيزيد مع كل تحديث (live.sh)
+  const WEB = 4;   // رقم نسخة الشاشات دي — بيزيد مع كل تحديث (live.sh)
   const PUB = { kty: "EC", crv: "P-256", x: "OrBWdlKIgmfo-5euYpAQH1JWsvoU8F-wTGhnihHyQV4", y: "g5GO_FMLe3Y1JN50Nz_THMUkNslAly6wILUQ0TBmEu0" };
   const C = window.Capacitor, U = C?.isNativePlatform?.() && C.Plugins?.CapacitorUpdater;
   window.DSSLive = { web: WEB, check() {}, apply() {} };

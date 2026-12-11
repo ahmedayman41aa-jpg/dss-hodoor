@@ -467,3 +467,8 @@ select:disabled { opacity: 1; background-image: none; color: var(--brand); backg
 .bus-note { width: 100%; }
 .bus-st { opacity: .8; }
 .bus-t tr[data-day] { cursor: pointer; }
+
+/* أصناف مشتريات العهدة */
+.ohl{display:grid;grid-template-columns:1fr 70px 64px 32px;gap:6px;margin-bottom:6px}
+.ohl input{min-width:0}
+.ohl .x{background:none;border:0;color:#c0392b;font-size:20px}
