@@ -938,7 +938,7 @@
   // لينك تفعيل موقّع: صالح 24 ساعة، وفيه اسم المشرف وقسمه ومواقعه وعماله
   // بيانات المشرف اللي بتروح للموبايل: في لينك التفعيل، أو مع المزامنة لما المدير يحدّث السجل أو المواقع
   // النسخة 2.5 وأحدث بتستلم المواقع والعمال لوحدها
-  function verOk(v) { return !!v && parseFloat(v.app_ver || "0") >= 2.5; }
+  function verOk(v) { return !!v && parseFloat(v.app_ver || "0") >= 2.7; }
   function supData(s, r = reg()) {
     const w = (r?.workers || []).filter((x) => supDepts(s).includes(x.dept)).map((x) => { const a = [x.code, x.name, x.job, x.dept, x.site]; if (x.label && x.label !== `${x.code} - ${x.name}`) a.push(x.label); return a; });
     return { sid: s.supId, n: s.name, dp: s.dept, ...(supDepts(s).length > 1 ? { ds: supDepts(s) } : {}), st: s.sites, w: s.ohdaOnly ? [] : w, om: otMax(), ...(s.ohdaOnly ? { oo: 1 } : {}) };
