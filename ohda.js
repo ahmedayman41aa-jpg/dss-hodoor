@@ -38,6 +38,16 @@
   }
   const descOf = (m) => m.kind === "out" ? [m.wname ? `💸 ${m.wname} (${m.wcode || ""})` : "", m.note, m.site, m.item, m.acct ? "على حساب " + m.acct : ""].filter(Boolean).join(" • ")
     : m.kind === "in" ? (m.src !== "sup" ? "تسليم من " + giver(m) : "استلام") + (m.note ? " • " + m.note : "") : "رجّع فلوس" + (m.note ? " • " + m.note : "");
+  // كارت فوق: الحركات اللي الحسابات رجّعتها للمشرف (كل واحدة بتاريخها ومبلغها وبيانها وسببها، ودوس عليها تعدّلها)
+  function retHTML(moves, editable) {
+    const R = moves.filter((m) => m.src === "sup" && m.rejected && !m.deleted && !m.pending);
+    if (!R.length) return "";
+    return `<div class="oh-ret-card"><b>↩ عندك ${R.length} ${R.length === 1 ? "حركة" : "حركات"} الحسابات رجّعتها — مطلوب تعديل</b>
+      ${R.map((m) => `<button type="button" class="oh-ret-item" data-ret="${esc(m.id)}"${editable ? "" : " disabled"}>
+        <span><b>${dd(m.date)}</b> • ${KIND[m.kind]?.t || ""} <b>${money(m.amount)}</b> ج • ${esc(descOf(m))}</span>
+        <span class="oh-why">السبب: ${esc(m.rejected)}</span>${editable ? `<small>دوس هنا وعدّلها ✏️</small>` : ""}</button>`).join("")}
+      <small>الحركة المرجعة مش محسوبة في «الباقي معاك» لحد ما تعدّلها وتتقبل.</small></div>`;
+  }
   const newId = () => S().b64u(crypto.getRandomValues(new Uint8Array(9)));
 
   // جدول كشف الحساب (وارد / منصرف / رصيد)
@@ -47,9 +57,9 @@
     const first = `<tr class="oh-carry"><td>مرحّل من اللي قبلها</td><td></td><td></td><td class="bal">${money(st.carried)}</td>${opts.actions ? "<td></td>" : ""}</tr>`;
     const body = st.rows.map(({ m, c, bal }) => {
       const tags = [m.pending ? `<span class="oh-tag wait">⏳ مستني نت</span>` : "", m.err ? `<span class="oh-tag bad">⚠ ${esc(m.err)}</span>` : "",
-        m.rejected ? `<span class="oh-tag bad">❌ مرفوض: ${esc(m.rejected)}</span>` : "", m.src !== "sup" ? `<span class="oh-tag adm">${m.match_id ? "✓ مطابق مع استلام المشرف" : "من " + giver(m)}</span>` : "",
+        m.rejected ? `<span class="oh-tag ret">↩ مرجعة للمشرف — مطلوب تعديل</span><div class="oh-why">السبب: ${esc(m.rejected)}</div>` : "", m.src !== "sup" ? `<span class="oh-tag adm">${m.match_id ? "✓ مطابق مع استلام المشرف" : "من " + giver(m)}</span>` : "",
         m.src === "sup" && m.match_id ? `<span class="oh-tag ok">✓ مطابق مع التسليم</span>` : "", m.photo || m.hasPhoto ? `<span class="oh-tag">📷</span>` : "", m.exported && opts.admin ? `<span class="oh-tag ok">📒 اتنقل (دفعة ${esc(m.exported)})</span>` : opts.admin && !m.exported && !m.deleted && !m.rejected && (m.kind === "out" || m.src === "own") ? `<span class="oh-tag wait">📒 لسه</span>` : ""].join("");
-      return `<tr class="${c ? "" : "oh-void"}${opts.tap ? " tap" : ""}" data-id="${esc(m.id)}">
+      return `<tr class="${c ? "" : "oh-void"}${m.rejected ? " oh-ret" : ""}${opts.tap ? " tap" : ""}" data-id="${esc(m.id)}">
         <td class="ds"><b class="dt">${dd(m.date)}</b> ${esc(descOf(m))}${m.pay && m.pay !== "نقدي" ? ` <small>(${esc(m.pay)})</small>` : ""}${m.rcpt ? ` <small>إيصال ${esc(m.rcpt)}</small>` : ""}<div>${tags}</div></td>
         <td class="in">${m.kind === "in" ? money(m.amount) : ""}</td><td class="out">${m.kind !== "in" ? money(m.amount) : ""}</td><td class="bal${c && bal < 0 ? " neg" : ""}">${c ? money(bal) : "—"}</td>
         ${opts.actions ? `<td class="act">${opts.actions(m)}</td>` : ""}</tr>`;
@@ -206,6 +216,7 @@
         ${sumHTML(s)}
         ${s.left < 0 && editable ? `<p class="oh-warn">⚠ الباقي بالسالب: يا فيه فلوس استلمتها ومسجلتهاش، يا مبلغ متكتب غلط.</p>` : ""}
         ${nPend ? `<p class="oh-note">⏳ ${nPend} حركة مستنية نت علشان توصل للمدير</p>` : ""}
+        ${retHTML(v.moves, editable)}
         ${cur.closed_at ? `<p class="oh-note">✅ العهدة دي اتصفّت واتقفلت يوم ${fmtDate(cur.closed_at.slice(0, 10))} — للعرض بس. الباقي <b>${money(cur.closing)}</b> اترحّل للي بعدها.</p>` : ""}
         ${cur.virtual ? `<p class="oh-note">🆕 العهدة رقم ${cur.no} هتتفتح أول ما تسجّل أول حركة، والباقي من اللي قبلها (<b>${money(cur.carried)}</b>) هيترحّل لوحده.</p>` : ""}
       </div>
@@ -225,8 +236,9 @@
       if (nx) { selNo = nx.no; const y = st(); y.wantOpen = true; save(y); supSync(true); renderSup(); toast(`🆕 العهدة رقم ${nx.no} — والباقي ${money(nx.carried)} اترحّل`); }
       return;
     }
-    const tr = e.target.closest("tr[data-id]"); if (!tr || !tr.classList.contains("tap")) return;
-    const v = supView(st()); const m = v.moves.find((q) => q.id === tr.dataset.id);
+    const rb = e.target.closest("[data-ret]");
+    const tr = rb || e.target.closest("tr[data-id]"); if (!tr || !(rb || tr.classList.contains("tap"))) return;
+    const v = supView(st()); const m = v.moves.find((q) => q.id === (rb ? rb.dataset.ret : tr.dataset.id));
     if (!m) return;
     if (m.src !== "sup") { toast("السطر ده المدير اللي سجّله", true); return; }
     if (m.exported) { toast("السطر ده اتنقل للدفتر. لو فيه غلط كلم المدير", true); return; }
@@ -260,6 +272,9 @@
     formPhoto = null;
     const p = profile();
     $("ohFTitle").textContent = (m ? "تعديل: " : "") + KIND[kind].ic + " " + KIND[kind].t;
+    // الحركة اللي الحسابات رجّعتها: السبب فوق الفورم علشان المشرف يعرف يعدّل إيه
+    $("ohFWhy").hidden = !m?.rejected;
+    $("ohFWhy").innerHTML = m?.rejected ? `<b>↩ الحسابات رجّعت الحركة دي — مطلوب تعديل</b><div>السبب: ${esc(m.rejected)}</div><small>عدّل المطلوب واضغط حفظ: الحركة هترجع للمراجعة تاني، ومش هتتحسب في الباقي لحد ما تتقبل.</small>` : "";
     $("ohFDate").value = m ? m.date : todayISO();
     $("ohFAmt").value = m ? m.amount : "";
     const out = kind === "out";
@@ -429,7 +444,7 @@
         <h2 class="card-title">كشف الحساب <small class="opt">${s.rows.length} حركة</small></h2>
         ${tableHTML(s, { admin: true, actions: (m) => [
           m.photo ? `<button type="button" class="oh-ib" data-ph="${esc(m.id)}" title="صورة الإيصال">📷</button>` : "",
-          open && m.src === "sup" ? (m.rejected ? `<button type="button" class="oh-ib" data-unrej="${esc(m.id)}" title="إلغاء الرفض">↩</button>` : `<button type="button" class="oh-ib" data-rej="${esc(m.id)}" title="رفض">❌</button>`) : "",
+          open && m.src === "sup" ? (m.rejected ? `<button type="button" class="oh-ib" data-unrej="${esc(m.id)}" title="إلغاء الإرجاع">✓</button>` : `<button type="button" class="oh-ib" data-rej="${esc(m.id)}" title="إرجاع للمشرف">↩</button>`) : "",
           open && m.src === "adm" ? `<button type="button" class="oh-ib" data-adel="${esc(m.id)}" title="مسح التسليم">🗑</button>` : ""].join("") })}
         <p class="hint">❌ رفض = الحركة متتحسبش والسبب يوصل للمشرف (يقدر يعدّلها) • 📷 صورة الإيصال • التسليم اللي سجّلته بيتطابق لوحده مع استلام المشرف بنفس المبلغ.</p>
       </div>
@@ -480,7 +495,7 @@
     const ph = t.closest("[data-ph]"); if (ph) { const d = await call("ohda_photo", { sid: aSel, id: ph.dataset.ph }); if (d) showPhoto(d.data); return; }
     const one = async (a, x, msg) => { const d = await call(a, { sid: aSel, ...x }); if (d) { mergeSid(d); toast(msg); } };
     const rej = t.closest("[data-rej]");
-    if (rej) { const why = prompt("سبب الرفض (هيوصل للمشرف):", "مبلغ مش مظبوط / ناقص إيصال"); if (why === null) return; await one("ohda_reject", { id: rej.dataset.rej, reason: why || "مرفوض" }, "❌ اترفضت"); return; }
+    if (rej) { const why = prompt("سبب الإرجاع (هيوصل للمشرف عشان يعدّل):", "مبلغ مش مظبوط / ناقص إيصال"); if (why === null) return; await one("ohda_reject", { id: rej.dataset.rej, reason: why || "مطلوب تعديل" }, "↩ اترجعت للمشرف"); return; }
     const un = t.closest("[data-unrej]"); if (un) { await one("ohda_reject", { id: un.dataset.unrej, reason: null }, "↩ الرفض اتلغى"); return; }
     const ad = t.closest("[data-adel]"); if (ad) { if (!confirm("تمسح التسليم ده؟")) return; await one("ohda_admdel", { id: ad.dataset.adel }, "🗑 اتمسح"); return; }
     if (t.id === "aoShare") { const cfg = aState().cfgs.find((c) => c.sid === aSel), cy = cyclesOf(aSel).find((c) => c.no === aNo); shareStatement(cfg.acct, supName(aSel), cy, statement(cy, movesOf(aSel), false)); return; }
@@ -537,7 +552,7 @@
     const ins = S_.moves.filter((m) => m.kind === "in" && !m.deleted).sort((a, b) => a.sid.localeCompare(b.sid) || sortMoves(a, b));
     add([["المستلم (للمتابعة بس — متنقلوش للدفتر)"], ["التاريخ", "المشرف", "حساب العهدة", "النوع", "سجّلها", "المبلغ", "من مين / ملاحظة", "طريقة الدفع", "رقم العهدة", "الحالة"],
       ...ins.map((m) => [asDate(m.date), supName(m.sid), cfg.get(m.sid)?.acct || "", m.kind === "in" ? "استلام" : "رجّع فلوس", m.src === "own" ? "صاحب الشركة" : m.src === "adm" ? "المدير" : "المشرف", +m.amount, m.note || "", m.pay || "", m.no,
-        m.rejected ? "مرفوض: " + m.rejected : m.src !== "sup" && m.match_id ? "مطابق (اتحسب مرة واحدة)" : m.match_id ? "مطابق مع التسليم" : ""])], "المستلم", [12, 18, 18, 10, 9, 11, 26, 12, 10, 24]);
+        m.rejected ? "مرجعة للمشرف: " + m.rejected : m.src !== "sup" && m.match_id ? "مطابق (اتحسب مرة واحدة)" : m.match_id ? "مطابق مع التسليم" : ""])], "المستلم", [12, 18, 18, 10, 9, 11, 26, 12, 10, 24]);
     const sum = [["كشف العهد"], ["المشرف", "حساب العهدة", "رقم العهدة", "اتفتحت", "مرحّل", "استلم", "صرف", "رجّع", "الباقي", "الحالة"]];
     for (const c of S_.cycles.slice().sort((a, b) => a.sid.localeCompare(b.sid) || a.no - b.no)) {
       const s = statement(c, S_.moves.filter((m) => m.sid === c.sid), true);
