@@ -58,7 +58,9 @@
     const body = st.rows.map(({ m, c, bal }) => {
       const tags = [m.pending ? `<span class="oh-tag wait">⏳ مستني نت</span>` : "", m.err ? `<span class="oh-tag bad">⚠ ${esc(m.err)}</span>` : "",
         m.rejected ? `<span class="oh-tag ret">↩ مرجعة للمشرف — مطلوب تعديل</span><div class="oh-why">السبب: ${esc(m.rejected)}</div>` : "", m.src !== "sup" ? `<span class="oh-tag adm">${m.match_id ? "✓ مطابق مع استلام المشرف" : "من " + giver(m)}</span>` : "",
-        m.src === "sup" && m.match_id ? `<span class="oh-tag ok">✓ مطابق مع التسليم</span>` : "", m.photo || m.hasPhoto ? `<span class="oh-tag">📷</span>` : "", m.exported && opts.admin ? `<span class="oh-tag ok">📒 اتنقل (دفعة ${esc(m.exported)})</span>` : opts.admin && !m.exported && !m.deleted && !m.rejected && (m.kind === "out" || m.src === "own") ? `<span class="oh-tag wait">📒 لسه</span>` : ""].join("");
+        m.src === "sup" && m.match_id ? `<span class="oh-tag ok">✓ مطابق مع التسليم</span>` : "", m.photo || m.hasPhoto ? `<span class="oh-tag">📷</span>` : "", m.exported && opts.admin ? `<span class="oh-tag ok">📒 اتنقل (دفعة ${esc(m.exported)})</span>` : opts.admin && !m.exported && !m.deleted && !m.rejected && (m.kind === "out" || m.src === "own") ? `<span class="oh-tag wait">📒 لسه</span>` : "",
+        // المشرف يشوف حالة مراجعة الحسابات لكل مصروف سجّله
+        !opts.admin && m.src === "sup" && m.kind === "out" && !m.deleted && !m.pending ? (m.exported ? `<span class="oh-tag ok">✓ اتعتمدت من الحسابات</span>` : !m.rejected ? `<span class="oh-tag wait">⏳ في مراجعة الحسابات</span>` : "") : ""].join("");
       return `<tr class="${c ? "" : "oh-void"}${m.rejected ? " oh-ret" : ""}${opts.tap ? " tap" : ""}" data-id="${esc(m.id)}">
         <td class="ds"><b class="dt">${dd(m.date)}</b> ${esc(descOf(m))}${m.pay && m.pay !== "نقدي" ? ` <small>(${esc(m.pay)})</small>` : ""}${m.rcpt ? ` <small>إيصال ${esc(m.rcpt)}</small>` : ""}<div>${tags}</div></td>
         <td class="in">${m.kind === "in" ? money(m.amount) : ""}</td><td class="out">${m.kind !== "in" ? money(m.amount) : ""}</td><td class="bal${c && bal < 0 ? " neg" : ""}">${c ? money(bal) : "—"}</td>
