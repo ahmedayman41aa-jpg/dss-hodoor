@@ -238,7 +238,7 @@
     syncing = true; renderSync();
     try {
       const snap = list.map((r) => ({ rid: reportId(r), upd: r.updatedAt, sent: (r.sentAt || 0) > (r.sentSynced || 0), sentAt: r.sentAt }));
-      const res = await window.DSSSec.api("sync", { sid: p.supId, secret: p.srv.secret, dev: deviceId(), v: "2.7." + (window.DSSLive?.web || 0), profAt: p.profAt || 0, ...extra,
+      const res = await window.DSSSec.api("sync", { sid: p.supId, secret: p.srv.secret, dev: deviceId(), v: "2.7." + (window.DSSLive?.web || 0), profAt: p.profAt || 0, wkAt: (store.get("dss2.wk." + p.supId, null)?.at || 0), ...extra,
         reports: list.map((r, i) => ({ rid: snap[i].rid, date: r.date, project: r.project, dept: r.dept, type: typeOf(r), sent: snap[i].sent, data: r })) });
       if (!res.ok) {
         if (res.status === 403) { p.srv.blocked = res.error; store.set("dss2.profile", p); toast(SRV_ERR[res.error] || "⛔ السيرفر رفض الموبايل ده", true); }
@@ -265,6 +265,8 @@
       if (gone) toast(`🗑 المدير مسح ${gone} تقرير`);
       if (res.data.cfg) { const st = getSettings(); if (st.rh !== res.data.cfg.rh) setSettings({ rh: res.data.cfg.rh }); }
       if (res.data.prof) await applyProf(res.data.prof);
+      // أسامي العمال للسلفة من البرنامج (بتنزل لما تتغير بس)
+      if (res.data.wk && Array.isArray(res.data.wk.list)) store.set("dss2.wk." + p.supId, { at: res.data.wk.at, list: res.data.wk.list });
       if (window.DSSMsgs) { window.DSSMsgs.syncDone(extra); window.DSSMsgs.onSync(res.data.msgs); }
       if (typeof res.data.bus === "boolean" && !!p.bus !== res.data.bus) { const q = getProfile(); q.bus = res.data.bus; store.set("dss2.profile", q); if (window.DSSBus) window.DSSBus.home(); if (res.data.bus) toast("🚌 الإدارة خلّتك مسؤول الأتوبيس — سجّل رحلاته من زرار «الأتوبيس»"); }
       if (typeof res.data.strict === "boolean" && !!p.strict !== res.data.strict) { const q = getProfile(); q.strict = res.data.strict; store.set("dss2.profile", q); if (res.data.strict) toast("📸📍 المدير شغّل: الصورة والموقع بقوا إجباري مع كل تقرير حضور"); }

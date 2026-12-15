@@ -266,6 +266,7 @@
     $("ohFOut").hidden = !out;
     $("ohFSite").innerHTML = opts(SITES, m?.site || (p?.sites?.length === 1 ? p.sites[0] : ""), "— الموقع —");
     $("ohFItem").innerHTML = opts(ITEMS, m?.item, "— البند —");
+    advPick = null; if ($("ohFWorkerQ")) $("ohFWorkerQ").value = "";
     fillWorker(m);
     showLines(m?.lines || []);
     $("ohFAcct").innerHTML = opts(ACCTS, m?.acct, "— مش لحساب حد —");
@@ -282,23 +283,52 @@
     $("ohFPhBtn").textContent = ph ? "📷 غيّر صورة الإيصال" : "📷 صورة الإيصال (اختياري)";
   }
   // 💸 السلفة: لازم تبقى على عامل من عمال المشرف (بتظهر في كارت العامل وتطلع مع السراكي)
+  // كل العمال اللي ينفع المشرف يدي لهم سلفة: قايمة البرنامج (بتتحدّث لوحدها) + قايمة التفعيل + اللي سجّلهم في الحضور + اللي كاتبهم بإيده
+  function advWorkers() {
+    const p = profile(); if (!p) return [];
+    const m = new Map(), add = (code, name, extra) => {
+      name = String(name || "").trim(); code = String(code || "").trim(); if (!name) return;
+      const k = code || "n:" + name; if (!m.has(k)) m.set(k, { code, name, ...extra });
+    };
+    for (const a of D.store.get("dss2.wk." + p.supId, null)?.list || []) add(a[0], a[1], { job: a[2], dept: a[3], site: a[4] });
+    for (const w of p.workers || []) add(w.code, w.name, { job: w.job, dept: w.dept, site: w.site });
+    const since = new Date(Date.now() - 90 * 864e5).toISOString().slice(0, 10), coded = new Set([...m.values()].map((w) => w.name));
+    for (const r of Object.values(D.reports || {})) if ((r.date || "") >= since) for (const x of r.people || []) if (x.code || !coded.has(x.name)) add(x.code, x.name, { site: r.project, dept: x.dept || r.dept });
+    for (const w of D.store.get("dss2.newWorkers." + p.supId, [])) if (!coded.has(w.name)) add("", w.name, { job: w.job, dept: w.dept });
+    return [...m.values()].sort((a, b) => a.name.localeCompare(b.name, "ar"));
+  }
+  const wKey = (w) => (w.code ? "c:" + w.code : "n:" + w.name);
+  let advPick = null;   // العامل المختار {code, name}
   function fillWorker(m) {
     if (!$("ohFWorkerL") || !$("ohFWorker")) return; // نسخة الصفحة أقدم من الكود: منوقّعش الشاشة
     const isAdv = $("ohFItem").value === "سلف";
     $("ohFWorkerL").hidden = !isAdv;
     if (!isAdv) return;
-    const ws = (profile()?.workers || []).slice().sort((a, b) => a.name.localeCompare(b.name, "ar"));
-    const cur = m?.wcode || $("ohFWorker").value;
-    $("ohFWorker").innerHTML = `<option value="">— اختار العامل —</option>` + ws.map((w) => `<option value="${esc(w.code)}" ${w.code === cur ? "selected" : ""}>${esc(w.name)} (${esc(w.code)})</option>`).join("");
+    if (m) { advPick = m.wcode || m.wname ? { code: m.wcode || "", name: m.wname || "" } : null; if ($("ohFWorkerQ")) $("ohFWorkerQ").value = ""; }
+    renderWorkers();
   }
+  function renderWorkers() {
+    const q = D.norm($("ohFWorkerQ")?.value || "").trim().toLowerCase();
+    const all = advWorkers(), hit = all.filter((w) => !q || (w.name + " " + w.code).toLowerCase().includes(q));
+    const cur = advPick ? wKey(advPick) : "";
+    const opt = (w) => `<option value="${esc(wKey(w))}" ${wKey(w) === cur ? "selected" : ""}>${esc(w.name)}${w.code ? ` (${esc(w.code)})` : " — من غير كود"}${w.site ? " • " + esc(w.site) : ""}</option>`;
+    const pickedMissing = advPick && !hit.some((w) => wKey(w) === cur) ? opt(advPick) : "";
+    const typed = q && !all.some((w) => w.name.toLowerCase() === q) ? `<option value="t:">✍ مش في القايمة — اكتبه «${esc($("ohFWorkerQ").value.trim())}»</option>` : "";
+    $("ohFWorker").innerHTML = `<option value="">— اختار العامل (${hit.length}) —</option>` + pickedMissing + hit.slice(0, 300).map(opt).join("") + typed;
+    if ($("ohFWorkerH")) $("ohFWorkerH").textContent = all.length ? (q && !hit.length ? "مش لاقيه؟ اختار «✍ مش في القايمة» والمحاسب هيربطه بالعامل" : "") : "مفيش أسامي لسه — اكتب اسم العامل فوق واختار «✍ مش في القايمة»";
+  }
+  $("ohFWorkerQ")?.addEventListener("input", renderWorkers);
   $("ohFItem").addEventListener("change", () => {
     showLines();
     if (!$("ohFWorker")) return;
-    fillWorker(null);
+    advPick = null; fillWorker(null);
     if ($("ohFItem").value === "سلف" && !$("ohFNote").value) $("ohFNote").value = "سلفة";
   });
   $("ohFWorker")?.addEventListener("change", () => {
-    const w = (profile()?.workers || []).find((x) => x.code === $("ohFWorker").value);
+    const v = $("ohFWorker").value;
+    if (v === "t:") advPick = { code: "", name: D.norm($("ohFWorkerQ").value).trim() };
+    else advPick = advWorkers().find((w) => wKey(w) === v) || (advPick && wKey(advPick) === v ? advPick : null);
+    const w = advPick;
     if (w && (!$("ohFNote").value || /^سلفة/.test($("ohFNote").value))) $("ohFNote").value = "سلفة " + w.name;
   });
   $("ohFPhBtn").addEventListener("click", () => $("ohFPhFile").click());
@@ -324,9 +354,9 @@
     const m = { id: editing.id || newId(), kind: k, date: $("ohFDate").value, amount: amt, note: D.norm($("ohFNote").value), pay: $("ohFPay").value,
       ...(k === "out" ? { site: $("ohFSite").value, item: $("ohFItem").value, acct: $("ohFAcct").value, rcpt: D.norm($("ohFRcpt").value) } : {}), at: Date.now() };
     if (k === "out" && m.item === "سلف") {
-      const w = (profile()?.workers || []).find((x) => x.code === $("ohFWorker")?.value);
-      if (!w) { toast("اختار العامل اللي خد السلفة", true); return; }
-      m.wcode = w.code; m.wname = w.name;
+      const w = advPick && $("ohFWorker")?.value ? advPick : null;
+      if (!w || !w.name) { toast("اختار العامل اللي خد السلفة (أو اكتب اسمه)", true); return; }
+      m.wcode = w.code || ""; m.wname = w.name;
     }
     if (!m.date) { toast("اكتب التاريخ", true); return; }
     if (m.date > todayISO()) { toast("التاريخ لسه مجاش", true); return; }
