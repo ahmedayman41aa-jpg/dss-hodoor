@@ -298,11 +298,37 @@
     $("ohFPhPrev").hidden = !ph; if (ph) $("ohFPhPrev").src = ph;
     $("ohFPhBtn").textContent = ph ? "📷 غيّر صورة الإيصال" : "📷 صورة الإيصال (اختياري)";
   }
+  // 📅 مدة خصم السلفة: المشرف بيختار (مدة التاريخ أو اللي قبلها أو اللي بعدها). المدد: الأولى 6–20 والثانية 21–5
+  const ADV_FROM = "2026-12-15"; // قبل كده: كل السلف على سركي الثانية نوفمبر 2026 (قرار أحمد 15/12)
+  const P_MONTHS = ["يناير", "فبراير", "مارس", "ابريل", "مايو", "يونيو", "يوليو", "اغسطس", "سبتمبر", "اكتوبر", "نوفمبر", "ديسمبر"];
+  const pIso = (y, m0, d) => { const t = new Date(y, m0, d); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, "0")}-${String(t.getDate()).padStart(2, "0")}`; };
+  function advPeriodOf(iso) {
+    const [y, m, d] = iso.split("-").map(Number);
+    if (d >= 6 && d <= 20) return { start: pIso(y, m - 1, 6), end: pIso(y, m - 1, 20), name: `الأولى ${P_MONTHS[m - 1]} ${y}` };
+    if (d >= 21) return { start: pIso(y, m - 1, 21), end: pIso(y, m, 5), name: `الثانية ${P_MONTHS[m - 1]} ${y}` };
+    return advPeriodOf(pIso(y, m - 2, 21));
+  }
+  const shiftDay = (iso, k) => { const [y, m, d] = iso.split("-").map(Number); return pIso(y, m - 1, d + k); };
+  function fillAdvPeriod(m) {
+    if (!$("ohFAdvPL") || !$("ohFAdvP")) return;
+    const date = $("ohFDate").value;
+    const show = $("ohFItem").value === "سلف" && !!date && date >= ADV_FROM;
+    $("ohFAdvPL").hidden = !show;
+    if (!show) { $("ohFAdvP").innerHTML = ""; return; }
+    const cur = advPeriodOf(date), prev = advPeriodOf(shiftDay(cur.start, -1)), next = advPeriodOf(shiftDay(cur.end, 1));
+    const sel = m?.adv_from || $("ohFAdvP").value || cur.start;
+    const lbl = (p) => `${p.name} (${dd(p.start)} – ${dd(p.end)})`;
+    $("ohFAdvP").innerHTML = [[prev, ""], [cur, " ← مدة التاريخ"], [next, ""]]
+      .map(([p, t]) => `<option value="${p.start}" ${p.start === sel ? "selected" : ""}>${esc(lbl(p) + t)}</option>`).join("");
+    if (![prev, cur, next].some((p) => p.start === sel)) $("ohFAdvP").value = cur.start;
+  }
+  $("ohFDate")?.addEventListener("change", () => fillAdvPeriod(null));
   // 💸 السلفة: لازم تبقى على عامل من عمال المشرف (بتظهر في كارت العامل وتطلع مع السراكي)
   function fillWorker(m) {
     if (!$("ohFWorkerL") || !$("ohFWorker")) return; // نسخة الصفحة أقدم من الكود: منوقّعش الشاشة
     const isAdv = $("ohFItem").value === "سلف";
     $("ohFWorkerL").hidden = !isAdv;
+    fillAdvPeriod(m);
     if (!isAdv) return;
     const ws = (profile()?.workers || []).slice().sort((a, b) => a.name.localeCompare(b.name, "ar"));
     const cur = m?.wcode || $("ohFWorker").value;
@@ -344,6 +370,7 @@
       const w = (profile()?.workers || []).find((x) => x.code === $("ohFWorker")?.value);
       if (!w) { toast("اختار العامل اللي خد السلفة", true); return; }
       m.wcode = w.code; m.wname = w.name;
+      m.adv_from = $("ohFAdvPL") && !$("ohFAdvPL").hidden ? $("ohFAdvP").value || null : null;
     }
     if (!m.date) { toast("اكتب التاريخ", true); return; }
     if (m.date > todayISO()) { toast("التاريخ لسه مجاش", true); return; }

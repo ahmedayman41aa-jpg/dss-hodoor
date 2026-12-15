@@ -71,7 +71,9 @@
   const isDriver = (code) => !!code && drivers().some((d) => d.code === code);
   // 💸 السلف على العمال: مصروفات بند "سلف" من العهد (آخر نسخة نزلت في شاشة العهد)
   const advances = (start, end) => (D.store.get("dss2.admin.ohda", { moves: [] }).moves || [])
-    .filter((m) => m.kind === "out" && m.item === "سلف" && m.wcode && !m.deleted && !m.rejected && m.date >= start && m.date <= end);
+    .filter((m) => m.kind === "out" && m.item === "سلف" && m.wcode && !m.deleted && !m.rejected && advTarget(m) >= start && advTarget(m) <= end);
+  // السلفة بتتخصم في المدة اللي المشرف اختارها؛ واللي قبل 15/12/2026 من غير اختيار ← الثانية نوفمبر 2026 (قرار أحمد 15/12)
+  const advTarget = (m) => m.adv_from || (m.date < "2026-12-15" ? "2026-11-21" : m.date);
   const sitesList = () => reg()?.sites?.length ? reg().sites : D.DEFAULT_PROJECTS;
   const deptsList = () => reg()?.depts?.length ? reg().depts : D.DEPTS;
 
