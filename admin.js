@@ -270,8 +270,11 @@
   }
 
   /* ---------- المدد (من ملف النظام المالي، أو محسوبة بنفس القاعدة) ---------- */
+  // من 1/1/2027: من 1 لـ 15 ومن 16 لآخر الشهر، والثانية ديسمبر 2026 من 21 لـ 31 (قرار أحمد 20/12/2026)
   function periodOf(iso) {
     const [y, m, d] = iso.split("-").map(Number);
+    if (iso >= "2027-01-01") return d <= 15 ? { start: isoOf(y, m - 1, 1), end: isoOf(y, m - 1, 15), y, m, half: 1 } : { start: isoOf(y, m - 1, 16), end: isoOf(y, m, 0), y, m, half: 2 };
+    if (iso >= "2026-12-21") return { start: "2026-12-21", end: "2026-12-31", y: 2026, m: 12, half: 2 };
     if (d >= 6 && d <= 20) return { start: isoOf(y, m - 1, 6), end: isoOf(y, m - 1, 20), y, m, half: 1 };
     if (d >= 21) return { start: isoOf(y, m - 1, 21), end: isoOf(y, m, 5), y, m, half: 2 };
     return periodOf(isoOf(y, m - 2, 21));

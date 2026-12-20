@@ -7,9 +7,12 @@
   const iso = (y, m0, d) => { const t = new Date(y, m0, d); return `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`; };
   const num = (v) => { const n = parseFloat(String(v ?? "").replace(",", ".")); return isFinite(n) && n > 0 ? n : 0; };
   const f2 = (n) => String(Math.round(n * 100) / 100);
-  // نفس مدد السراكي: من 6 لـ 20، ومن 21 لـ 5 الشهر اللي بعده
+  // نفس مدد السراكي: لحد 20/12/2026 من 6 لـ 20 ومن 21 لـ 5 الشهر اللي بعده، والثانية ديسمبر 21–31/12/2026،
+  // ومن 1/1/2027 من 1 لـ 15 ومن 16 لآخر الشهر (قرار أحمد 20/12/2026)
   function periodOf(d0) {
     const [y, m, d] = d0.split("-").map(Number);
+    if (d0 >= "2027-01-01") return d <= 15 ? { start: iso(y, m - 1, 1), end: iso(y, m - 1, 15) } : { start: iso(y, m - 1, 16), end: iso(y, m, 0) };
+    if (d0 >= "2026-12-21") return { start: "2026-12-21", end: "2026-12-31" };
     if (d >= 6 && d <= 20) return { start: iso(y, m - 1, 6), end: iso(y, m - 1, 20) };
     if (d >= 21) return { start: iso(y, m - 1, 21), end: iso(y, m, 5) };
     return periodOf(iso(y, m - 2, 21));
