@@ -464,7 +464,7 @@
         <p class="hint">❌ رفض = الحركة متتحسبش والسبب يوصل للمشرف (يقدر يعدّلها) • 📷 صورة الإيصال • التسليم اللي سجّلته بيتطابق لوحده مع استلام المشرف بنفس المبلغ.</p>
       </div>
       <button type="button" class="btn btn-ghost btn-block" id="aoShare">📤 كشف العهدة صورة</button>
-      ${open ? `<div class="row2"><button type="button" class="btn btn-ghost" id="aoGive">💵 تسليم عهدة</button><button type="button" class="btn btn-primary" id="aoClose">🧾 تصفية وقفل العهدة رقم ${cy.no}</button></div>` : ""}`;
+      ${open ? `<div class="row2"><button type="button" class="btn btn-ghost" id="aoGive">💵 تسليم عهدة</button><button type="button" class="btn btn-primary" id="aoClose">🧾 تصفية وقفل العهدة رقم ${cy.no}</button></div>` : cfg.enabled && cs.every((c) => c.closed_at) ? `<button type="button" class="btn btn-primary btn-block" id="aoGive">💵 تسليم عهدة (هتفتح رقم ${cs[cs.length - 1].no + 1})</button><p class="hint">الباقي <b>${money(cs[cs.length - 1].closing)}</b> هيترحّل للعهدة الجديدة لوحده.</p>` : ""}`;
   }
   function cfgFormHTML() {
     const list = A().sups();
@@ -535,7 +535,7 @@
     const amount = r2(parseFloat(String($("aoGAmt").value).replace(/,/g, "")));
     if (!(amount > 0)) { toast("اكتب المبلغ", true); return; }
     const d = await call("ohda_give", { sid: aSel, id: newId(), date: $("aoGDate").value, amount, pay: $("aoGPay").value, note: D.norm($("aoGNote").value) });
-    if (d) { $("aoGDlg").close(); mergeSid(d); toast(`💵 اتسجّل تسليم ${money(amount)} — لو المشرف سجّل نفس المبلغ مش هيتحسب مرتين`); }
+    if (d) { $("aoGDlg").close(); aNo = null; mergeSid(d); toast(`💵 اتسجّل تسليم ${money(amount)} — لو المشرف سجّل نفس المبلغ مش هيتحسب مرتين`); }
   });
 
   // نطاق التصدير: لو فاتح مشرف معيّن ← عهدته بس (وتمويل صاحب الشركة لحساب عهدته). من القايمة ← كل المشرفين
