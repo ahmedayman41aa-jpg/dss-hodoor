@@ -1,6 +1,6 @@
 /* DSS - "🚌 الأتوبيس" (2.7): مسؤول الأتوبيس بيسجل رحلات الذهاب والعودة لكل موقع كل يوم (زي ورقة «متابعة الاتوبيس»)
    - بتطلع للسيرفر زي تقرير الحضور (نوعه bus ومن غير عمال) وبتوصل صفحة الأتوبيس في البرنامج لوحدها
-   - بيتقفل زي وردية الليل (الساعة 12 الضهر اليوم اللي بعده)، وبعدها الفتح من الإدارة
+   - مابيتقفلش: ممكن يسجل أو يعدّل أي يوم فات في أي وقت (كذا يوم مرة واحدة)
    - مفيش أي فلوس هنا: عدد رحلات بس */
 (() => {
   "use strict";
@@ -28,7 +28,7 @@
     $("busBody").innerHTML = `
       <div class="card bus-day"><button type="button" class="btn btn-ghost" id="busPrev">→ اليوم اللي قبله</button><b>${dayNameOf(day)} ${fmtDate(day)}</b>
         ${day < today ? `<button type="button" class="btn btn-ghost" id="busNext">اللي بعده ←</button>` : ""}</div>
-      <p class="hint">لكل موقع: عدد رحلات الذهاب والعودة النهارده (رحلة الصبح = ذهاب، رحلة الرجوع = عودة). بيتحفظ ويتبعت لوحده.</p>
+      <p class="hint">لكل موقع: عدد رحلات الذهاب والعودة في اليوم ده (رحلة الصبح = ذهاب، رحلة الرجوع = عودة). بيتحفظ ويتبعت لوحده، وتقدر تسجل أي يوم فات في أي وقت.</p>
       ${rows || `<p class="empty">مفيش مواقع متسجلة ليك.</p>`}
       ${last.length ? `<h3 class="sub-h">آخر الأيام</h3><table class="sm bus-t"><tr><th>اليوم</th><th>الموقع</th><th>ذهاب</th><th>عودة</th></tr>
         ${last.map((r) => `<tr data-day="${r.date}"><td>${+r.date.slice(8)}/${+r.date.slice(5, 7)} <small>${dayNameOf(r.date)}</small></td><td>${esc(r.project)}</td><td>${r.bus?.go || 0}</td><td>${r.bus?.ret || 0}</td></tr>`).join("")}</table>` : ""}`;

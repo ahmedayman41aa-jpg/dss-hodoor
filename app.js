@@ -16,7 +16,7 @@
     ot:    { tab: "🌙 السهرة",       title: "كشف السهرة",        late: null,     lock: [1, 8] },
     day:   { tab: "☀ وردية الصبح",  title: "كشف وردية الصبح",   late: [9, 30],  lock: [1, 0] },
     night: { tab: "🌙 وردية الليل", title: "كشف وردية الليل",   late: [21, 30], lock: [1, 12] },
-    bus:   { tab: "🚌 الأتوبيس",    title: "رحلات الأتوبيس",    late: null,     lock: [1, 12] },   // 2.7: مسؤول الأتوبيس بس (bus.js)
+    bus:   { tab: "🚌 الأتوبيس",    title: "رحلات الأتوبيس",    late: null,     lock: null },      // 2.7: مسؤول الأتوبيس بس (bus.js) — مابيتقفلش: يتسجل أي وقت
   };
   const typesFor = (dept) => (dept === MAINT ? ["day", "night"] : ["att", "ot"]);
   const STAFF = [
@@ -62,7 +62,7 @@
   // تقرير الحضور/وردية الصبح بيفضل بنفس الـ id القديم، والسهرة ووردية الليل ليهم لاحقة
   const reportId = (r) => typeOf(r) === "bus" ? `${r.date}|${r.project}|bus` : `${r.date}|${r.project}|${r.dept}` + (["ot", "night"].includes(typeOf(r)) ? "|" + typeOf(r) : "");
   const atTime = (iso, [dd, hh, mm = 0]) => { const d = parseISO(iso); d.setDate(d.getDate() + dd); d.setHours(hh, mm, 0, 0); return d.getTime(); };
-  const lockTime = (r) => atTime(r.date, TYPES[typeOf(r)].lock);
+  const lockTime = (r) => { const k = TYPES[typeOf(r)].lock; return k ? atTime(r.date, k) : Infinity; };
   const isLate = (r) => { const l = TYPES[typeOf(r)].late; return !!(l && r.firstSentAt && r.firstSentAt > atTime(r.date, [0, ...l])); };
   // كود الفتح: بيتحسب من سر خاص بكل مشرف (جاي في ملف التفعيل) + التقرير — يشتغل من غير نت
   const fnv = (str) => { let h = 0x811c9dc5; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return h >>> 0; };
