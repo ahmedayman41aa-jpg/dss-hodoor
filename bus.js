@@ -12,13 +12,15 @@
   let day = null;
   const sitesOf = (p) => { const s = (p.sites || []).filter((x) => BUS_SITES.includes(x)); return s.length ? s : p.sites || []; };
   const repOf = (date, site) => D.reports[D.reportId({ date, project: site, type: "bus" })];
+  // اليوم اللي عدّى ميعاده بيتقفل من أول ضغطة (كان بياخد «ذهاب» ويقفل قبل «عودة»)، إلا لو الإدارة فتحته
+  const lockedOn = (p, date, site) => D.isLocked(repOf(date, site) || { supId: p.supId, date, project: site, type: "bus" });
 
   function render() {
     const p = D.getProfile(), sites = sitesOf(p), today = todayISO();
     const rows = sites.map((site) => {
-      const r = repOf(day, site), b = r?.bus || { go: 0, ret: 0 }, lk = r && D.isLocked(r);
+      const r = repOf(day, site), b = r?.bus || { go: 0, ret: 0 }, lk = lockedOn(p, day, site);
       const step = (k) => `<div class="bus-step" data-k="${k}"><button type="button" class="btn btn-ghost" data-d="-1" ${lk ? "disabled" : ""}>−</button><b>${b[k] || 0}</b><button type="button" class="btn btn-ghost" data-d="1" ${lk ? "disabled" : ""}>＋</button></div>`;
-      const st = !r ? "" : lk ? "🔒 اتقفل — للتعديل اطلب فتح من الإدارة" : r.srvLocked ? "⚠ السيرفر رفضه" : (r.syncedUpd || 0) >= (r.updatedAt || 0) ? "✅ وصل للإدارة" : "⏳ مستني نت";
+      const st = !r && !lk ? "" : lk ? "🔒 اتقفل — للتعديل اطلب فتح من الإدارة" : r.srvLocked ? "⚠ السيرفر رفضه" : (r.syncedUpd || 0) >= (r.updatedAt || 0) ? "✅ وصل للإدارة" : "⏳ مستني نت";
       return `<div class="card bus-site" data-site="${esc(site)}"><b class="bus-name">${esc(site)}</b>
         <div class="bus-row"><span>ذهاب</span>${step("go")}</div><div class="bus-row"><span>عودة</span>${step("ret")}</div>
         <input type="text" class="bus-note" placeholder="ملاحظة (اختياري)" value="${esc(r?.note || "")}" ${lk ? "disabled" : ""}>
@@ -36,7 +38,7 @@
 
   function save(site, patch) {
     const p = D.getProfile(), id = D.reportId({ date: day, project: site, type: "bus" }), old = D.reports[id];
-    if (old && D.isLocked(old)) { D.toast("اليوم ده اتقفل — اطلب فتح من الإدارة", true); return; }
+    if (lockedOn(p, day, site)) { D.toast("اليوم ده اتقفل — اطلب فتح من الإدارة", true); return; }
     const r = old || { date: day, project: site, type: "bus", people: [], bus: { go: 0, ret: 0 }, createdAt: Date.now() };
     Object.assign(r, patch, { supId: p.supId, supervisor: p.name, dept: p.dept, dev: D.deviceId(), updatedAt: Date.now(), sentAt: Date.now() });
     if (!r.bus.go && !r.bus.ret && !r.note && !old?.syncedUpd) delete D.reports[id];   // لسه ماوصلش ومفيش رحلات: يتشال

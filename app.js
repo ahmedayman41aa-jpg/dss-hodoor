@@ -252,13 +252,16 @@
       }
       for (const o of res.data.rejected || []) { const r = reports[o.rid]; if (r && o.why !== "deleted") r.srvLocked = o.why; }
       // الإدارة فتحت تقرير من البرنامج («فتح اليوم»): بيتفتح هنا لوحده من غير لينك
-      let opened = 0; const umap = store.get("dss2.unlocks", {});
+      let opened = 0, early = 0; const umap = store.get("dss2.unlocks", {});
       for (const u of res.data.unlocks || []) {
-        const r = reports[u.rid]; if (!r || (r.unlockUntil || 0) >= u.until) continue;
-        r.unlockUntil = u.until; r.unlockedAt = nowEff(); umap[u.rid] = u.until; opened++;
+        const r = reports[u.rid], known = (umap[u.rid] || 0) >= u.until; umap[u.rid] = Math.max(umap[u.rid] || 0, u.until);
+        if (!r) { if (!known) early++; continue; }   // يوم مفتوح ولسه مااتكتبش: يتكتب كامل من أول مرة
+        if ((r.unlockUntil || 0) >= u.until) continue;
+        r.unlockUntil = u.until; r.unlockedAt = nowEff(); if (!known || r.srvLocked) opened++;
         if (r.srvLocked) { delete r.srvLocked; r.syncedUpd = 0; }
       }
-      if (opened) { store.set("dss2.unlocks", umap); toast(`🔓 الإدارة فتحتلك ${opened} تقرير — اتبعت تاني لوحده، ولو عايز تعدّل فيه عدّل وابعت`); syncSoon(800); }
+      if (opened || early) store.set("dss2.unlocks", umap);
+      if (opened) { toast(`🔓 الإدارة فتحتلك ${opened} تقرير — اتبعت تاني لوحده، ولو عايز تعدّل فيه عدّل وابعت`); syncSoon(800); }
       // تقارير المدير مسحها: بتتمسح من هنا كمان (إلا لو اتعدّلت بعد المسح)
       let gone = 0;
       for (const d of res.data.deleted || []) { const r = reports[d.rid]; if (r && (r.updatedAt || 0) < d.at) { delete reports[d.rid]; gone++; } }
