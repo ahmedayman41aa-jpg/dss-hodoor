@@ -929,17 +929,19 @@
   const isNative = !!(Cap && Cap.isNativePlatform && Cap.isNativePlatform());
   const blobToBase64 = (blob) => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(",")[1]); fr.onerror = rej; fr.readAsDataURL(blob); });
 
-  async function shareFile(file, text) {
+  async function shareFile(file, text) {   // ملف واحد أو كذا ملف مع بعض
+    const files = [].concat(file);
     if (isNative) {
       const { Filesystem, Share } = Cap.Plugins;
       try {
-        const saved = await Filesystem.writeFile({ path: file.name, data: await blobToBase64(file), directory: "CACHE" });
-        await Share.share({ title: "كشف الحضور", text, files: [saved.uri], dialogTitle: "إرسال" });
+        const uris = [];
+        for (const f of files) uris.push((await Filesystem.writeFile({ path: f.name, data: await blobToBase64(f), directory: "CACHE" })).uri);
+        await Share.share({ title: "كشف الحضور", text, files: uris, dialogTitle: "إرسال" });
         return "shared";
       } catch (err) { return /cancel/i.test(err?.message || "") ? "cancelled" : "unsupported"; }
     }
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
-      try { await navigator.share({ files: [file], title: "كشف الحضور", text }); return "shared"; }
+    if (navigator.canShare && navigator.canShare({ files })) {
+      try { await navigator.share({ files, title: "كشف الحضور", text }); return "shared"; }
       catch (err) { return err.name === "AbortError" ? "cancelled" : "retry"; }
     }
     return "unsupported";
@@ -958,6 +960,7 @@
     return "copied";
   }
   async function saveFile(file) {
+    if (Array.isArray(file)) { for (const f of file) { await saveFile(f); await new Promise((r) => setTimeout(r, 350)); } return; }
     if (isNative) {
       try {
         await Cap.Plugins.Filesystem.writeFile({ path: "DSS/" + file.name, data: await blobToBase64(file), directory: "DOCUMENTS", recursive: true });
@@ -1089,7 +1092,7 @@
 
   // أدوات مشتركة مع لوحة المدير (admin.js)
   window.DSS = { store, toast, go, show, syncSoon, getProfile, esc, dash, norm, fmtDate, dayNameOf, todayISO, parseISO, monthOf, reportId,
-    shareFile, saveFile, shareText, showReport, deviceId, nowEff, DEPTS, DEFAULT_PROJECTS, isLegacy, TYPES, MAINT, typeOf, typesFor, isLate, unlockCode,
+    shareFile, saveFile, shareReady: (file, text) => { pending = { file, text }; el.readyDlg.showModal(); }, shareText, showReport, deviceId, nowEff, DEPTS, DEFAULT_PROJECTS, isLegacy, TYPES, MAINT, typeOf, typesFor, isLate, unlockCode,
     get reports() { return reports; }, getSettings, saveReports, isLocked };
 
   /* ---------- البداية ---------- */

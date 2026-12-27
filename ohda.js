@@ -43,14 +43,15 @@
   // جدول كشف الحساب (وارد / منصرف / رصيد)
   function tableHTML(st, opts = {}) {
     // التاريخ جوه خانة البيان علشان الجدول كله يبان على شاشة الموبايل من غير سحب
-    const head = `<tr><th>البيان</th><th>وارد</th><th>منصرف</th><th>رصيد</th>${opts.actions ? "<th></th>" : ""}</tr>`;
-    const first = `<tr class="oh-carry"><td>مرحّل من اللي قبلها</td><td></td><td></td><td class="bal">${money(st.carried)}</td>${opts.actions ? "<td></td>" : ""}</tr>`;
-    const body = st.rows.map(({ m, c, bal }) => {
+    const no = (v) => (opts.num ? `<td class="no">${v}</td>` : "");   // ترقيم السطور (في الصورة بس)
+    const head = `<tr>${opts.num ? "<th>م</th>" : ""}<th>البيان</th><th>وارد</th><th>منصرف</th><th>رصيد</th>${opts.actions ? "<th></th>" : ""}</tr>`;
+    const first = `<tr class="oh-carry">${no("")}<td>مرحّل من اللي قبلها</td><td></td><td></td><td class="bal">${money(st.carried)}</td>${opts.actions ? "<td></td>" : ""}</tr>`;
+    const body = st.rows.map(({ m, c, bal }, i) => {
       const tags = [m.pending ? `<span class="oh-tag wait">⏳ مستني نت</span>` : "", m.err ? `<span class="oh-tag bad">⚠ ${esc(m.err)}</span>` : "",
         m.rejected ? `<span class="oh-tag bad">❌ مرفوض: ${esc(m.rejected)}</span>` : "", m.src !== "sup" ? `<span class="oh-tag adm">${m.match_id ? "✓ مطابق مع استلام المشرف" : "من " + giver(m)}</span>` : "",
         m.src === "sup" && m.match_id ? `<span class="oh-tag ok">✓ مطابق مع التسليم</span>` : "", m.photo || m.hasPhoto ? `<span class="oh-tag">📷</span>` : "", m.exported && opts.admin ? `<span class="oh-tag ok">📒 اتنقل (دفعة ${esc(m.exported)})</span>` : opts.admin && !m.exported && !m.deleted && !m.rejected && (m.kind === "out" || m.src === "own") ? `<span class="oh-tag wait">📒 لسه</span>` : ""].join("");
       return `<tr class="${c ? "" : "oh-void"}${opts.tap ? " tap" : ""}" data-id="${esc(m.id)}">
-        <td class="ds"><b class="dt">${dd(m.date)}</b> ${esc(descOf(m))}${m.pay && m.pay !== "نقدي" ? ` <small>(${esc(m.pay)})</small>` : ""}${m.rcpt ? ` <small>إيصال ${esc(m.rcpt)}</small>` : ""}<div>${tags}</div></td>
+        ${no(i + 1)}<td class="ds"><b class="dt">${dd(m.date)}</b> ${esc(descOf(m))}${m.pay && m.pay !== "نقدي" ? ` <small>(${esc(m.pay)})</small>` : ""}${m.rcpt ? ` <small>إيصال ${esc(m.rcpt)}</small>` : ""}<div>${tags}</div></td>
         <td class="in">${m.kind === "in" ? money(m.amount) : ""}</td><td class="out">${m.kind !== "in" ? money(m.amount) : ""}</td><td class="bal${c && bal < 0 ? " neg" : ""}">${c ? money(bal) : "—"}</td>
         ${opts.actions ? `<td class="act">${opts.actions(m)}</td>` : ""}</tr>`;
     }).join("");
@@ -61,6 +62,35 @@
   const cycleLabel = (c) => `عهدة رقم ${c.no}${c.virtual ? " (جديدة)" : c.closed_at ? ` • مقفولة ${fmtDate(c.closed_at.slice(0, 10))}` : ` • مفتوحة من ${fmtDate(c.opened)}`}`;
 
   /* ---------- 📤 كشف العهدة صورة (للطباعة والإمضا أو الواتساب) ---------- */
+  // الواتساب بيصغّر أي صورة لحد ما طولها يبقى 1600 نقطة، فالكشف الطويل في صورة واحدة كلامه بيتكسر:
+  // بيتقسم صفحات بمقاس A4، وكل صفحة بتبدأ وتخلص بسطر فيه البيان والرصيد المنقول
+  const PAGE_W = 900, PAGE_H = 1272;
+  function paginate(host) {
+    const one = host.firstElementChild, H = (n) => n.getBoundingClientRect().height;
+    if (H(one) <= PAGE_H) return [one];
+    const rows = [...one.querySelectorAll(".oh-tbl tr")], th = rows.shift();
+    const hs = rows.map(H), full = H(one) - hs.reduce((a, b) => a + b, 0), info = H(one.querySelector(".rp-info")), gap = 42;   // gap: سطر الرصيد المنقول
+    const parts = [[]]; let room = PAGE_H - full - gap;
+    rows.forEach((r, i) => { if (hs[i] > room && parts[parts.length - 1].length) { parts.push([]); room = PAGE_H - full + info - 2 * gap; } parts[parts.length - 1].push(r); room -= hs[i]; });
+    const carry = (t, bal) => `<tr class="oh-carry oh-cut"><td></td><td>${t}</td><td></td><td></td><td class="bal${bal.startsWith("-") ? " neg" : ""}">${bal}</td></tr>`;
+    let bal = "";
+    return parts.map((rs, i) => {
+      const pg = one.cloneNode(true), tb = pg.querySelector(".oh-tbl"), ft = pg.querySelector(".rp-ft");
+      tb.innerHTML = ""; tb.append(th.cloneNode(true));
+      if (i) {
+        pg.querySelector(".rp-info").remove();
+        tb.insertAdjacentHTML("beforeend", carry(`رصيد منقول من صفحة ${i}`, bal));
+      }
+      rs.forEach((r) => { const b = r.querySelector(".bal").textContent; if (b !== "—") bal = b; tb.append(r.cloneNode(true)); });
+      if (i < parts.length - 1) {
+        tb.insertAdjacentHTML("beforeend", carry(`الرصيد المنقول لصفحة ${i + 2}`, bal));
+        ft.innerHTML = `<span>${pg.querySelector(".tt b").innerHTML}</span>`;
+      }
+      ft.insertAdjacentHTML("beforeend", `<b>صفحة ${i + 1} من ${parts.length}</b>`);
+      host.append(pg);
+      return pg;
+    }).filter((_, i) => { if (!i) one.remove(); return true; });
+  }
   async function shareStatement(acct, who, cy, st) {
     if (!window.html2canvas) { toast("لسه بيحمّل", true); return; }
     $("busy").hidden = false;
@@ -69,17 +99,22 @@
       <div class="rp-hd"><div class="lg"><img src="icons/logo.png" alt=""></div><div class="co"><b>داينامك سوليوشن سيستمز</b><span>Dynamic Solution Systems</span></div>
         <div class="tt"><b>كشف ${esc(acct)}</b><span>عهدة رقم ${cy.no} • من ${fmtDate(cy.opened)}${cy.closed_at ? ` لـ ${fmtDate(cy.closed_at.slice(0, 10))}` : " (مفتوحة)"}</span></div></div>
       <div class="rp-info"><div><small>المشرف</small><b>${esc(who)}</b></div><div><small>مرحّل</small><b>${money(st.carried)}</b></div><div><small>استلم</small><b>${money(st.tin)}</b></div><div><small>صرف</small><b>${money(st.tout)}</b></div><div class="cnt"><small>الباقي</small><b>${money(st.left)}</b></div></div>
-      <div class="rp-sec">${tableHTML(st, {}).replace('class="mx-wrap"', "")}</div>
+      <div class="rp-sec">${tableHTML(st, { num: true }).replace('class="mx-wrap"', "")}</div>
       <div class="rp-ft"><span>إمضاء المشرف: ....................</span><span>إمضاء المدير: ....................</span><span>اتطبع ${fmtDate(todayISO())}</span></div></div>`;
     try {
-      const node = host.firstElementChild;
-      await Promise.all([...node.querySelectorAll("img")].map((i) => (i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; }))));
-      const canvas = await window.html2canvas(node, { scale: 2, backgroundColor: "#ffffff", logging: false });
-      const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
-      const file = new File([blob], `DSS_Ohda_${cy.no}_${todayISO()}.png`, { type: "image/png" });
+      await document.fonts?.ready;
+      const pages = paginate(host), files = [];
+      await Promise.all([...host.querySelectorAll("img")].map((i) => (i.complete ? 0 : new Promise((r) => { i.onload = i.onerror = r; }))));
+      for (const [i, node] of pages.entries()) {
+        const canvas = await window.html2canvas(node, { scale: 2, backgroundColor: "#ffffff", logging: false,
+          ignoreElements: (e) => (e.parentElement === document.body || e.parentElement === host) && !e.contains(node) });   // الصفحة دي بس: أسرع
+        const blob = await new Promise((r) => canvas.toBlob(r, "image/png"));
+        files.push(new File([blob], `DSS_Ohda_${cy.no}_${todayISO()}${pages.length > 1 ? `_${i + 1}` : ""}.png`, { type: "image/png" }));
+      }
       $("busy").hidden = true;
-      const res = await D.shareFile(file, `كشف ${acct} - عهدة رقم ${cy.no}`);
-      if (res === "unsupported" || res === "retry") await D.saveFile(file);
+      const res = await D.shareFile(files, `كشف ${acct} - عهدة رقم ${cy.no}`);
+      if (res === "retry") D.shareReady(files, `كشف ${acct} - عهدة رقم ${cy.no}`);   // المتصفح بيطلب دوسة جديدة بعد التجهيز
+      else if (res === "unsupported") await D.saveFile(files);
     } catch (e) { console.error(e); toast("مقدرتش أعمل الصورة", true); }
     finally { host.innerHTML = ""; $("busy").hidden = true; }
   }
