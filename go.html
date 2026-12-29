@@ -50,7 +50,7 @@
     let html = what + `<p class="exp">صالح لحد: ${esc(expTxt)}</p>`;
     if (isAndroid) {
       html += `<a class="btn btn-primary" href="${intent}">📲 افتح في تطبيق DSS حضور</a>`;
-      html += `${noapp ? `<p class="bad">التطبيق مش متسطّب على الموبايل ده.</p>` : ""}<a class="btn btn-ghost" href="${S.APK}">📥 نزّل التطبيق (أندرويد)</a>
+      html += `${noapp ? `<p class="bad">التطبيق مش متسطّب على الموبايل ده.</p>` : ""}<a class="btn btn-ghost" href="${S.SITE}/DSS-Hodoor-2.7.apk">📥 نزّل التطبيق (أندرويد)</a>
         <p class="hint">بعد ما تسطّبه، ارجع للواتساب ودوس على اللينك تاني.</p>`;
     } else {
       html += `<button class="btn btn-primary" id="copy">📋 انسخ اللينك</button>
